@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LabControl | Panel de Encargado de Laboratorio</title>
+<style>
+  :root { --azul:#1d4ed8; --azul-osc:#1e3a8a; --gris:#64748b; --borde:#e2e8f0;
+          --fondo:#f1f5f9; --verde:#16a34a; --ambar:#d97706; --rojo:#dc2626; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', system-ui, sans-serif; }
+  body { background:var(--fondo); color:#0f172a; min-height:100vh; }
+
+  /* ---------- Barra superior ---------- */
+  .topbar { background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; padding:14px 28px;
+            display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .brand { font-size:20px; font-weight:700; letter-spacing:.3px; }
+  .brand span { color:#93c5fd; }
+  .rol-badge { background:rgba(255,255,255,.18); border-radius:999px; padding:3px 10px; font-size:11px;
+               font-weight:600; margin-left:8px; vertical-align:middle; }
+  .usuario { display:flex; align-items:center; gap:14px; }
+  .usuario strong { display:block; font-size:14px; }
+  .usuario small { color:#c7d7fe; font-size:12px; }
+
+  /* ---------- Contenedor ---------- */
+  .contenedor { max-width:1120px; margin:0 auto; padding:24px 20px 60px; }
+
+  /* ---------- Estadísticas ---------- */
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:22px; }
+  .stat { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px 18px; }
+  .stat span { font-size:26px; font-weight:700; color:var(--azul-osc); }
+  .stat p { font-size:12px; color:var(--gris); margin-top:2px; }
+  .stat.alerta span { color:var(--rojo); }
+
+  /* ---------- Pestañas ---------- */
+  .tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab { background:#fff; border:1px solid var(--borde); border-radius:999px; padding:9px 18px;
+         font-size:13px; font-weight:600; color:#334155; cursor:pointer; transition:.2s; }
+  .tab:hover { border-color:#c7d2fe; color:var(--azul-osc); }
+  .tab.activo { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .contador { display:inline-block; min-width:18px; padding:0 5px; border-radius:999px;
+              background:#e0e7ff; color:var(--azul-osc); font-size:11px; margin-left:6px; }
+  .tab.activo .contador { background:rgba(255,255,255,.25); color:#fff; }
+
+  /* ---------- Mensajes ---------- */
+  .mensaje { display:none; margin-bottom:16px; padding:11px 14px; border-radius:9px; font-size:13px; }
+  .mensaje.ok { display:block; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; }
+  .mensaje.error { display:block; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .mensaje.info { display:block; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+
+  /* ---------- Paneles ---------- */
+  .panel { display:none; }
+  .panel.activo { display:block; }
+
+  .cabecera-panel { display:flex; justify-content:space-between; align-items:center;
+                    margin-bottom:14px; gap:12px; flex-wrap:wrap; }
+  .cabecera-panel h2 { font-size:16px; }
+  .nota { font-size:12px; color:var(--gris); background:#fff; border:1px dashed var(--borde);
+          border-radius:9px; padding:10px 12px; margin-bottom:14px; line-height:1.5; }
+
+  .filtros-inline { display:flex; gap:8px; align-items:center; }
+  .filtros-inline select { padding:9px 12px; border:1px solid var(--borde); border-radius:9px;
+                           font-size:13px; background:#fff; outline:none; min-width:150px; }
+  .filtros-inline select:focus { border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+</style>
+<style>
+  /* ---------- Solicitudes ---------- */
+  .tarjetas-solicitud { display:flex; flex-direction:column; gap:12px; }
+  .solicitud { background:#fff; border:1px solid var(--borde); border-left:4px solid var(--azul);
+               border-radius:12px; padding:16px 18px; display:grid;
+               grid-template-columns:1fr auto; gap:10px; align-items:start; }
+  .solicitud h3 { font-size:14px; margin-bottom:4px; }
+  .solicitud .detalle { font-size:12px; color:var(--gris); line-height:1.6; }
+  .solicitud .detalle strong { color:#334155; }
+  .solicitud .motivo { margin-top:8px; padding:8px 10px; border-radius:8px; background:#f8fafc;
+                       border-left:3px solid #cbd5e1; font-size:12px; color:#475569; line-height:1.5; }
+  .solicitud .acciones { display:flex; flex-direction:column; gap:8px; align-items:flex-end; min-width:170px; }
+  .solicitud .acciones .btn, .solicitud .acciones .btn-secundario { width:100%; text-align:center; }
+  .solicitud.bloqueada { border-left-color:var(--ambar); }
+  .solicitud.entregada { border-left-color:var(--verde); }
+  .solicitud.entregada.atrasada { border-left-color:var(--rojo); }
+
+  .chip { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .estado-disponible { background:#dcfce7; color:#166534; }
+  .estado-prestado { background:#fef3c7; color:#92400e; }
+  .estado-danado { background:#fee2e2; color:#991b1b; }
+  .estado-mantenimiento { background:#f1f5f9; color:#475569; }
+  .estado-solicitado { background:#e0e7ff; color:#3730a3; }
+  .estado-no { background:#f1f5f9; color:#475569; }
+  .estado-autorizada { background:#dbeafe; color:#1e40af; }
+  .estado-entregada { background:#dcfce7; color:#166534; }
+  .estado-devuelta, .estado-finalizada { background:#f1f5f9; color:#475569; }
+  .chip.atraso { background:#fee2e2; color:#991b1b; }
+  .chip.tipo { background:#ede9fe; color:#5b21b6; }
+
+  /* ---------- Botones ---------- */
+  button { font-family:inherit; }
+  .btn { padding:10px 16px; border:none; border-radius:9px; background:var(--azul); color:#fff;
+         font-size:13px; font-weight:600; cursor:pointer; transition:.2s; }
+  .btn:hover { background:var(--azul-osc); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-secundario { padding:9px 14px; border:1px solid var(--borde); border-radius:9px; background:#fff;
+                    color:#334155; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn-secundario:hover { border-color:#c7d2fe; color:var(--azul-osc); }
+  .btn-exito { background:var(--verde); }
+  .btn-exito:hover { background:#15803d; }
+
+  /* ---------- Formularios ---------- */
+  .campo { margin-top:10px; }
+  .campo label { display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:5px; }
+  .campo input, .campo select, .campo textarea { width:100%; padding:9px 11px; border:1px solid var(--borde);
+    border-radius:9px; font-size:13px; outline:none; background:#fff; font-family:inherit; }
+  .campo input:focus, .campo select:focus, .campo textarea:focus {
+    border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+  .campo textarea { resize:vertical; }
+  .checkline { display:flex; align-items:flex-start; gap:8px; margin-top:10px; font-size:12px;
+               color:#334155; line-height:1.5; background:#fffbeb; border:1px solid #fde68a;
+               border-radius:9px; padding:9px 11px; }
+  .checkline input { margin-top:2px; accent-color:var(--azul); }
+</style>
+<style>
+  /* ---------- Catálogo ---------- */
+  .grid-equipos { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+  .equipo { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px;
+            display:flex; flex-direction:column; gap:8px; transition:.2s; }
+  .equipo:hover { box-shadow:0 8px 22px rgba(15,23,42,.08); transform:translateY(-1px); }
+  .equipo header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .codigo { font-family:Consolas, monospace; font-size:11px; color:var(--gris); }
+  .equipo h3 { font-size:15px; line-height:1.3; }
+  .equipo .meta { font-size:12px; color:var(--gris); }
+  .equipo.seleccionado { border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+
+  /* ---------- Dos columnas / tarjetas ---------- */
+  .dos-columnas { display:grid; grid-template-columns:340px 1fr; gap:16px; align-items:start; }
+  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:18px; }
+  .tarjeta h2 { font-size:15px; margin-bottom:12px; color:#0f172a; }
+  .tarjeta .btn { width:100%; margin-top:16px; }
+  .seleccionados { display:flex; flex-direction:column; gap:8px; }
+  .sel-item { display:flex; justify-content:space-between; align-items:center; gap:10px;
+              background:var(--fondo); border:1px solid var(--borde); border-radius:9px; padding:9px 11px; }
+  .sel-item div strong { display:block; font-size:13px; }
+  .sel-item div small { font-size:11px; color:var(--gris); }
+  .sel-item button { border:none; background:transparent; color:var(--rojo); font-size:16px; cursor:pointer; }
+  .vacio { font-size:12px; color:var(--gris); line-height:1.5; }
+
+  /* ---------- Buscador de prestatarios ---------- */
+  .resultados-usuarios { display:flex; flex-direction:column; gap:6px; margin-top:8px; max-height:220px; overflow:auto; }
+  .usuario-item { text-align:left; background:#fff; border:1px solid var(--borde); border-radius:9px;
+                  padding:8px 11px; font-size:12px; cursor:pointer; transition:.2s; }
+  .usuario-item:hover { border-color:#c7d2fe; background:#eef2ff; }
+  .usuario-item strong { display:block; font-size:13px; color:#0f172a; }
+  .usuario-item small { color:var(--gris); }
+  .prestatario-elegido { margin-top:10px; padding:10px 12px; border-radius:9px; font-size:12px;
+                         background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
+  .prestatario-elegido strong { display:block; font-size:13px; }
+
+  /* ---------- Movimientos ---------- */
+  .movimiento { background:#fff; border:1px solid var(--borde); border-left:4px solid var(--azul);
+                border-radius:10px; padding:12px 14px; display:grid; grid-template-columns:1fr auto;
+                gap:8px; align-items:start; }
+  .movimiento.devolucion { border-left-color:var(--verde); }
+  .movimiento.incidencia { border-left-color:var(--rojo); }
+  .movimiento h3 { font-size:13px; margin-bottom:3px; }
+  .movimiento p { font-size:12px; color:var(--gris); line-height:1.6; }
+  .movimiento p strong { color:#334155; }
+  .movimiento .fecha { font-size:11px; color:var(--gris); white-space:nowrap; }
+
+  .bloqueo { max-width:520px; margin:80px auto; background:#fff; border:1px solid var(--borde);
+             border-radius:14px; padding:32px; text-align:center; }
+  .bloqueo h1 { font-size:18px; margin-bottom:10px; }
+  .bloqueo p { font-size:13px; color:var(--gris); margin-bottom:18px; }
+
+  @media (max-width:820px) {
+    .stats { grid-template-columns:1fr; }
+    .dos-columnas { grid-template-columns:1fr; }
+    .solicitud { grid-template-columns:1fr; }
+    .solicitud .acciones { align-items:flex-start; }
+    .solicitud .acciones .btn, .solicitud .acciones .btn-secundario { width:auto; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Lab<span>Control</span><span class="rol-badge">Módulo Encargado</span></div>
+  <div class="usuario">
+    <div>
+      <strong id="nombreUsuario">—</strong>
+      <small id="emailUsuario">—</small>
+    </div>
+    <button id="btnSalir" class="btn-secundario">Cerrar sesión</button>
+  </div>
+</header>
+
+<main class="contenedor" id="contenido">
+  <section class="stats">
+    <div class="stat"><span id="statPendientes">0</span><p>Solicitudes por entregar</p></div>
+    <div class="stat"><span id="statActivos">0</span><p>Préstamos activos</p></div>
+    <div class="stat" id="statAtrasadasCaja"><span id="statAtrasadas">0</span><p>Devoluciones atrasadas</p></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab activo" data-tab="entregas">Por entregar<span class="contador" id="contadorPendientes">0</span></button>
+    <button class="tab" data-tab="devoluciones">En préstamo<span class="contador" id="contadorActivos">0</span></button>
+    <button class="tab" data-tab="directo">Préstamo directo<span class="contador" id="contadorSel">0</span></button>
+    <button class="tab" data-tab="movimientos">Movimientos y daños</button>
+  </nav>
+
+  <div id="mensaje" class="mensaje"></div>
+
+  <!-- ============ POR ENTREGAR (CHECK-OUT) ============ -->
+  <section id="panel-entregas" class="panel activo">
+    <div class="cabecera-panel">
+      <h2>Solicitudes autorizadas listas para entrega</h2>
+      <button id="btnRecargarEntregas" class="btn-secundario" type="button">Actualizar</button>
+    </div>
+    <p class="nota">Antes de entregar debe realizar las <strong>pruebas previas de hardware y software</strong>
+      y confirmarlo en cada solicitud. Al registrar la entrega el equipo pasa a estado <em>Prestado</em>.</p>
+    <div id="listaEntregas" class="tarjetas-solicitud"></div>
+  </section>
+
+  <!-- ============ EN PRÉSTAMO (CHECK-IN) ============ -->
+  <section id="panel-devoluciones" class="panel">
+    <div class="cabecera-panel">
+      <h2>Préstamos activos (pendientes de devolución)</h2>
+      <button id="btnRecargarActivos" class="btn-secundario" type="button">Actualizar</button>
+    </div>
+    <p class="nota">Registre el <strong>estado técnico</strong> de la devolución. Si detecta daños o requiere
+      mantenimiento, marque los equipos afectados y describa la incidencia: esos equipos quedarán fuera de servicio.</p>
+    <div id="listaActivos" class="tarjetas-solicitud"></div>
+  </section>
+  <!-- ============ PRÉSTAMO DIRECTO EN VENTANILLA ============ -->
+  <section id="panel-directo" class="panel">
+    <p class="nota">Préstamo directo en ventanilla para <strong>alumnos</strong> (casos justificados) y
+      <strong>docentes</strong>. La solicitud nace <em>Entregada</em> y la operación queda registrada a nombre del
+      encargado como aval, con las pruebas previas confirmadas.</p>
+    <div class="dos-columnas">
+      <div class="tarjeta">
+        <h2>Equipos seleccionados</h2>
+        <div id="seleccionados" class="seleccionados">
+          <p class="vacio">Aún no ha seleccionado equipos. Use el catálogo inferior y presione “Añadir”.</p>
+        </div>
+      </div>
+
+      <form id="formDirecto" class="tarjeta" novalidate>
+        <h2>Datos del préstamo directo</h2>
+
+        <div class="campo">
+          <label for="buscarPrestatario">Alumno o docente que recibe el préstamo</label>
+          <input id="buscarPrestatario" type="search" placeholder="Buscar por nombre o correo…" autocomplete="off" />
+          <div id="resultadosUsuarios" class="resultados-usuarios"></div>
+          <div id="prestatarioElegido" class="prestatario-elegido" style="display:none"></div>
+        </div>
+
+        <div class="campo">
+          <label for="fecha">Fecha estimada de devolución</label>
+          <input id="fecha" type="datetime-local" required />
+        </div>
+
+        <div class="campo">
+          <label for="justificacion">Justificación del préstamo</label>
+          <textarea id="justificacion" rows="3" maxlength="500"
+            placeholder="Ej.: Práctica de última hora autorizada presencialmente para la clase de Redes."></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="observaciones">Observaciones de entrega (opcional)</label>
+          <textarea id="observaciones" rows="2" maxlength="500"
+            placeholder="Accesorios entregados, estado físico observado, etc."></textarea>
+        </div>
+
+        <label class="checkline" for="pruebas">
+          <input id="pruebas" type="checkbox" />
+          <span>Confirmo que realicé las pruebas previas de hardware y software del equipo antes de la entrega.</span>
+        </label>
+
+        <button id="btnDirecto" class="btn" type="submit">Registrar entrega directa</button>
+      </form>
+    </div>
+
+    <div class="cabecera-panel" style="margin-top:22px">
+      <h2>Catálogo de equipos</h2>
+      <button id="btnRecargarCatalogo" class="btn-secundario" type="button">Actualizar</button>
+    </div>
+    <div id="listaEquipos" class="grid-equipos"></div>
+  </section>
+
+  <!-- ============ MOVIMIENTOS Y DAÑOS ============ -->
+  <section id="panel-movimientos" class="panel">
+    <div class="cabecera-panel">
+      <h2>Historial de ventanilla</h2>
+      <div class="filtros-inline">
+        <select id="filtroMovimientos">
+          <option value="">Todos los movimientos</option>
+          <option value="1">Solo daños e incidencias</option>
+        </select>
+        <button id="btnRecargarMovimientos" class="btn-secundario" type="button">Actualizar</button>
+      </div>
+    </div>
+    <p class="nota">Trazabilidad de entregas y devoluciones (quién, cuándo, con o sin pruebas previas y con qué
+      resultado técnico). Los movimientos con daños quedan registrados con los equipos afectados.</p>
+    <div id="listaMovimientos" class="tarjetas-solicitud"></div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  const token = localStorage.getItem('labcontrol_token');
+  const usuario = JSON.parse(localStorage.getItem('labcontrol_usuario') || 'null');
+  const ROLES_PERMITIDOS = ['ROLE_LAB_ASSISTANT', 'ROLE_ADMIN'];
+
+  // ---------- Control de acceso ----------
+  if (!token || !usuario) {
+    window.location.href = '/login';
+    return;
+  }
+
+  if (!ROLES_PERMITIDOS.includes(usuario.rol)) {
+    document.body.innerHTML =
+      '<div class="bloqueo">' +
+        '<h1>Acceso restringido</h1>' +
+        '<p>Este panel es exclusivo del rol <strong>Encargado de Laboratorio</strong>.<br>Su rol actual es <strong>' +
+          usuario.rol + '</strong>.</p>' +
+        '<a class="btn" href="/login" style="display:inline-block;text-decoration:none">Volver al inicio de sesión</a>' +
+      '</div>';
+    return;
+  }
+
+  // ---------- Referencias ----------
+  const $ = (id) => document.getElementById(id);
+  const estado = {
+    pendientes: [],
+    activos: [],
+    equipos: [],
+    seleccionados: new Map(),
+    prestatario: null,
+    movimientos: []
+  };
+
+  $('nombreUsuario').textContent = usuario.nombre;
+  $('emailUsuario').textContent = usuario.email;
+
+  $('btnSalir').addEventListener('click', () => {
+    localStorage.removeItem('labcontrol_token');
+    localStorage.removeItem('labcontrol_usuario');
+    window.location.href = '/login';
+  });
+
+  // ---------- Utilidades ----------
+  async function api(ruta, opciones = {}) {
+    const respuesta = await fetch('/api' + ruta, Object.assign({}, opciones, {
+      headers: Object.assign(
+        { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        opciones.headers || {}
+      )
+    }));
+
+    let datos = null;
+    try { datos = await respuesta.json(); } catch (e) { datos = null; }
+
+    if (!respuesta.ok) {
+      const error = new Error((datos && datos.error) || 'Error de comunicación con el servidor');
+      error.status = respuesta.status;
+      error.datos = datos;
+      throw error;
+    }
+    return datos;
+  }
+
+  let temporizador = null;
+  function mostrarMensaje(texto, tipo) {
+    const caja = $('mensaje');
+    caja.textContent = texto;
+    caja.className = 'mensaje ' + (tipo || 'ok');
+    clearTimeout(temporizador);
+    if (tipo !== 'error') {
+      temporizador = setTimeout(() => { caja.className = 'mensaje'; }, 6000);
+    }
+  }
+
+  function limpiarMensaje() { $('mensaje').className = 'mensaje'; }
+
+  function esc(valor) {
+    return String(valor === null || valor === undefined ? '' : valor)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatearFecha(valor) {
+    if (!valor) return '—';
+    const fecha = new Date(valor);
+    if (Number.isNaN(fecha.getTime())) return String(valor);
+    return fecha.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function valorInputFecha(fecha) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return fecha.getFullYear() + '-' + pad(fecha.getMonth() + 1) + '-' + pad(fecha.getDate()) +
+      'T' + pad(fecha.getHours()) + ':' + pad(fecha.getMinutes());
+  }
+
+  function fechaSugerida() {
+    const fecha = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    fecha.setHours(10, 0, 0, 0);
+    return fecha;
+  }
+
+  function nombreTipo(tipo) {
+    if (tipo === 'Cátedra') return 'Cátedra';
+    if (tipo === 'Directa') return 'Directo (ventanilla)';
+    return 'Solicitud de alumno';
+  }
+
+  function chipEquipo(equipo) {
+    if (equipo.disponible) return '<span class="chip estado-disponible">Disponible</span>';
+    if (equipo.solicitado) return '<span class="chip estado-solicitado">Reservado</span>';
+    if (equipo.estado === 'Prestado') return '<span class="chip estado-prestado">Prestado</span>';
+    if (equipo.estado === 'Dañado') return '<span class="chip estado-danado">Dañado</span>';
+    return '<span class="chip estado-no">' + esc(equipo.estado) + '</span>';
+  }
+
+  // ---------- Pestañas ----------
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('activo'));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('activo'));
+      tab.classList.add('activo');
+      $('panel-' + tab.dataset.tab).classList.add('activo');
+      limpiarMensaje();
+    });
+  });
+
+  function activarTab(nombre) {
+    const tab = document.querySelector('.tab[data-tab="' + nombre + '"]');
+    if (tab) tab.click();
+  }
+  // ---------- Estadísticas ----------
+  function actualizarContadores() {
+    const atrasadas = estado.activos.filter((solicitud) => solicitud.atrasada).length;
+    $('statPendientes').textContent = estado.pendientes.length;
+    $('statActivos').textContent = estado.activos.length;
+    $('statAtrasadas').textContent = atrasadas;
+    $('statAtrasadasCaja').classList.toggle('alerta', atrasadas > 0);
+    $('contadorPendientes').textContent = estado.pendientes.length;
+    $('contadorActivos').textContent = estado.activos.length;
+    $('contadorSel').textContent = estado.seleccionados.size;
+  }
+
+  // ---------- Por entregar (check-out) ----------
+  async function cargarPendientes() {
+    try {
+      const datos = await api('/ventanilla/pendientes');
+      estado.pendientes = datos.solicitudes || [];
+      renderPendientes();
+    } catch (error) {
+      $('listaEntregas').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+    actualizarContadores();
+  }
+
+  function renderPendientes() {
+    const contenedor = $('listaEntregas');
+    if (estado.pendientes.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">No hay solicitudes autorizadas esperando entrega.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.pendientes.map((solicitud) => {
+      const id = solicitud.id;
+      return '' +
+        '<article class="solicitud" data-solicitud="' + id + '">' +
+          '<div>' +
+            '<h3>Solicitud #' + id + ' ' +
+              '<span class="chip tipo">' + esc(nombreTipo(solicitud.tipo_solicitud)) + '</span> ' +
+              '<span class="chip estado-autorizada">Autorizada</span></h3>' +
+            '<p class="detalle">' +
+              '<strong>Solicitante:</strong> ' + esc(solicitud.solicitante) +
+                ' (' + esc(solicitud.solicitante_email) + ')<br>' +
+              '<strong>Docente aval:</strong> ' + esc(solicitud.docente) + '<br>' +
+              '<strong>Equipos (' + esc(solicitud.total_equipos) + '):</strong> ' +
+                esc(solicitud.equipos || '—') + '<br>' +
+              '<strong>Devolución estimada:</strong> ' + formatearFecha(solicitud.fecha_estimada_devolucion) +
+            '</p>' +
+            '<p class="motivo">' + esc(solicitud.justificacion) + '</p>' +
+          '</div>' +
+          '<div class="acciones">' +
+            '<label class="checkline" for="pruebas-' + id + '">' +
+              '<input id="pruebas-' + id + '" type="checkbox" data-pruebas="' + id + '" />' +
+              '<span>Pruebas previas de hardware y software realizadas.</span>' +
+            '</label>' +
+            '<div class="campo">' +
+              '<textarea id="obsEntrega-' + id + '" rows="2" maxlength="500" ' +
+                'placeholder="Observaciones de entrega (opcional)"></textarea>' +
+            '</div>' +
+            '<button class="btn btn-exito" type="button" data-checkout="' + id + '">Registrar entrega</button>' +
+          '</div>' +
+        '</article>';
+    }).join('');
+  }
+
+  async function registrarCheckout(id, boton) {
+    const pruebas = document.querySelector('[data-pruebas="' + id + '"]');
+    if (!pruebas || !pruebas.checked) {
+      mostrarMensaje('Debe confirmar las pruebas previas de hardware y software antes de entregar.', 'error');
+      return;
+    }
+
+    const observaciones = ($('obsEntrega-' + id) || {}).value || '';
+    if (!window.confirm('¿Registrar la entrega de la solicitud #' + id + '?')) return;
+
+    boton.disabled = true;
+    boton.textContent = 'Registrando…';
+
+    try {
+      const datos = await api('/ventanilla/' + id + '/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ pruebasPreviasOk: true, observaciones })
+      });
+      mostrarMensaje(datos.mensaje, 'ok');
+      await Promise.all([cargarPendientes(), cargarActivos(), cargarMovimientos()]);
+    } catch (error) {
+      const detalle = (error.datos && error.datos.equipos)
+        ? ' Equipos: ' + error.datos.equipos
+            .map((equipo) => (equipo.codigo_inventario || '#' + equipo.id) + ' (' + equipo.estado + ')')
+            .join(', ')
+        : '';
+      mostrarMensaje(error.message + detalle, 'error');
+      boton.disabled = false;
+      boton.textContent = 'Registrar entrega';
+    }
+  }
+
+  $('listaEntregas').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-checkout]');
+    if (!boton) return;
+    registrarCheckout(Number(boton.dataset.checkout), boton);
+  });
+
+  $('btnRecargarEntregas').addEventListener('click', cargarPendientes);
+  // ---------- En préstamo (check-in) ----------
+  async function cargarActivos() {
+    try {
+      const datos = await api('/ventanilla/activos');
+      estado.activos = datos.solicitudes || [];
+      renderActivos();
+    } catch (error) {
+      $('listaActivos').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+    actualizarContadores();
+  }
+
+  function renderActivos() {
+    const contenedor = $('listaActivos');
+    if (estado.activos.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">No hay préstamos activos: todos los equipos entregados ya fueron devueltos.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.activos.map((solicitud) => {
+      const id = solicitud.id;
+      const clases = 'solicitud entregada' + (solicitud.atrasada ? ' atrasada' : '');
+      const chipEstado = solicitud.atrasada
+        ? '<span class="chip atraso">Atrasada</span>'
+        : '<span class="chip estado-entregada">Entregada</span>';
+
+      return '' +
+        '<article class="' + clases + '" data-activo="' + id + '">' +
+          '<div>' +
+            '<h3>#' + id + ' ' +
+              '<span class="chip tipo">' + esc(nombreTipo(solicitud.tipo_solicitud)) + '</span> ' +
+              chipEstado + '</h3>' +
+            '<p class="detalle">' +
+              '<strong>Prestatario:</strong> ' + esc(solicitud.solicitante) +
+                ' (' + esc(solicitud.solicitante_email) + ')<br>' +
+              '<strong>Aval:</strong> ' + esc(solicitud.docente) + '<br>' +
+              '<strong>Equipos (' + esc(solicitud.total_equipos) + '):</strong> ' +
+                esc(solicitud.equipos || '—') + '<br>' +
+              '<strong>Entregada:</strong> ' + formatearFecha(solicitud.fecha_entrega) + '<br>' +
+              '<strong>Devolución estimada:</strong> ' + formatearFecha(solicitud.fecha_estimada_devolucion) +
+            '</p>' +
+            '<div class="campo">' +
+              '<label for="estado-dev-' + id + '">Estado técnico de la devolución</label>' +
+              '<select id="estado-dev-' + id + '" data-estado-devolucion="' + id + '">' +
+                '<option value="Buen estado" selected>Buen estado (funciona correctamente)</option>' +
+                '<option value="Con daños">Con daños</option>' +
+                '<option value="Requiere mantenimiento">Requiere mantenimiento</option>' +
+              '</select>' +
+            '</div>' +
+            '<div data-afectados="' + id + '" style="display:none"></div>' +
+            '<div class="campo" data-danos-caja="' + id + '" style="display:none">' +
+              '<label for="danos-' + id + '">Daños o incidencias detectadas</label>' +
+              '<textarea id="danos-' + id + '" rows="2" maxlength="500" ' +
+                'placeholder="Describa el daño o la incidencia observada"></textarea>' +
+            '</div>' +
+            '<div class="campo">' +
+              '<label for="obs-dev-' + id + '">Observaciones de devolución (opcional)</label>' +
+              '<textarea id="obs-dev-' + id + '" rows="2" maxlength="500"></textarea>' +
+            '</div>' +
+          '</div>' +
+          '<div class="acciones">' +
+            '<button class="btn btn-exito" type="button" data-checkin="' + id + '">Registrar devolución</button>' +
+          '</div>' +
+        '</article>';
+    }).join('');
+  }
+  // Carga el detalle de equipos de una solicitud para marcar los afectados
+  async function cargarEquiposAfectables(id) {
+    const caja = document.querySelector('[data-afectados="' + id + '"]');
+    if (!caja || caja.dataset.cargado === '1') return;
+
+    caja.innerHTML = '<p class="vacio">Cargando equipos…</p>';
+    try {
+      const datos = await api('/solicitudes/' + id);
+      const equipos = (datos.solicitud && datos.solicitud.equipos) || [];
+
+      caja.innerHTML =
+        '<p class="campo" style="font-size:12px;color:var(--gris);margin-bottom:4px">' +
+          'Marque los equipos afectados por el daño:</p>' +
+        equipos.map((equipo) => (
+          '<label class="checkline" style="background:#fff;border-color:#fecaca">' +
+            '<input type="checkbox" data-afectado="' + equipo.equipo_id + '" />' +
+            '<span><strong>' + esc(equipo.codigo_inventario) + '</strong> · ' + esc(equipo.nombre) + '</span>' +
+          '</label>'
+        )).join('');
+
+      caja.dataset.cargado = '1';
+    } catch (error) {
+      caja.innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  async function registrarCheckin(id, boton) {
+    const selector = $('estado-dev-' + id);
+    const estadoDevolucion = selector ? selector.value : 'Buen estado';
+    const conIncidencia = estadoDevolucion !== 'Buen estado';
+
+    const afectados = [];
+    document.querySelectorAll('[data-afectados="' + id + '"] input[data-afectado]').forEach((casilla) => {
+      if (casilla.checked) afectados.push(Number(casilla.dataset.afectado));
+    });
+
+    const danos = (($('danos-' + id) || {}).value || '').trim();
+    const observaciones = (($('obs-dev-' + id) || {}).value || '').trim();
+
+    if (conIncidencia && afectados.length === 0) {
+      mostrarMensaje('Seleccione al menos un equipo afectado por el daño o la incidencia.', 'error');
+      return;
+    }
+    if (conIncidencia && !danos) {
+      mostrarMensaje('Describa el daño o incidencia detectada en la devolución.', 'error');
+      return;
+    }
+    if (!window.confirm('¿Registrar la devolución de la solicitud #' + id + '?')) return;
+
+    boton.disabled = true;
+    boton.textContent = 'Registrando…';
+
+    try {
+      const datos = await api('/ventanilla/' + id + '/checkin', {
+        method: 'POST',
+        body: JSON.stringify({
+          estadoDevolucion,
+          equiposAfectados: conIncidencia ? afectados : [],
+          danosReportados: conIncidencia ? danos : null,
+          observaciones
+        })
+      });
+      mostrarMensaje(datos.mensaje, 'ok');
+      await Promise.all([cargarActivos(), cargarCatalogo(), cargarMovimientos()]);
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+      boton.disabled = false;
+      boton.textContent = 'Registrar devolución';
+    }
+  }
+
+  $('listaActivos').addEventListener('change', (evento) => {
+    const selector = evento.target.closest('[data-estado-devolucion]');
+    if (!selector) return;
+
+    const id = selector.dataset.estadoDevolucion;
+    const conIncidencia = selector.value !== 'Buen estado';
+    const cajaAfectados = document.querySelector('[data-afectados="' + id + '"]');
+    const cajaDanos = document.querySelector('[data-danos-caja="' + id + '"]');
+
+    if (cajaAfectados) cajaAfectados.style.display = conIncidencia ? 'block' : 'none';
+    if (cajaDanos) cajaDanos.style.display = conIncidencia ? 'block' : 'none';
+
+    if (conIncidencia) cargarEquiposAfectables(id);
+  });
+
+  $('listaActivos').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-checkin]');
+    if (!boton) return;
+    registrarCheckin(Number(boton.dataset.checkin), boton);
+  });
+
+  $('btnRecargarActivos').addEventListener('click', cargarActivos);
+  // ---------- Catálogo y selección para préstamo directo ----------
+  async function cargarCatalogo() {
+    try {
+      const datos = await api('/equipos');
+      estado.equipos = datos.equipos || [];
+      renderCatalogo();
+      renderSeleccionados();
+    } catch (error) {
+      $('listaEquipos').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  function renderCatalogo() {
+    const contenedor = $('listaEquipos');
+    if (estado.equipos.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">No hay equipos registrados en el catálogo.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.equipos.map((equipo) => {
+      const enSeleccion = estado.seleccionados.has(equipo.id);
+      const deshabilitado = !equipo.disponible && !enSeleccion;
+
+      return '' +
+        '<article class="equipo' + (enSeleccion ? ' seleccionado' : '') + '">' +
+          '<header>' +
+            '<span class="codigo">' + esc(equipo.codigo_inventario) + '</span>' +
+            chipEquipo(equipo) +
+          '</header>' +
+          '<h3>' + esc(equipo.nombre) + '</h3>' +
+          '<p class="meta">' + esc(equipo.categoria || 'Sin categoría') + ' · ' + esc(equipo.ubicacion || '—') + '</p>' +
+          '<button class="btn-secundario" type="button" data-toggle="' + equipo.id + '"' +
+            (deshabilitado ? ' disabled' : '') + '>' +
+            (enSeleccion ? 'Quitar' : 'Añadir') +
+          '</button>' +
+        '</article>';
+    }).join('');
+  }
+
+  function renderSeleccionados() {
+    const contenedor = $('seleccionados');
+    if (estado.seleccionados.size === 0) {
+      contenedor.innerHTML =
+        '<p class="vacio">Aún no ha seleccionado equipos. Use el catálogo inferior y presione “Añadir”.</p>';
+    } else {
+      contenedor.innerHTML = Array.from(estado.seleccionados.values()).map((equipo) => (
+        '<div class="sel-item">' +
+          '<div>' +
+            '<strong>' + esc(equipo.nombre) + '</strong>' +
+            '<small>' + esc(equipo.codigo_inventario) + '</small>' +
+          '</div>' +
+          '<button type="button" data-quitar="' + equipo.id + '" title="Quitar equipo">×</button>' +
+        '</div>'
+      )).join('');
+    }
+    $('contadorSel').textContent = estado.seleccionados.size;
+  }
+
+  function alternarEquipo(id) {
+    const equipo = estado.equipos.find((item) => item.id === id);
+    if (!equipo) return;
+
+    if (estado.seleccionados.has(id)) {
+      estado.seleccionados.delete(id);
+    } else {
+      if (!equipo.disponible) {
+        mostrarMensaje('El equipo ' + equipo.nombre + ' no está disponible en este momento.', 'error');
+        return;
+      }
+      estado.seleccionados.set(id, equipo);
+    }
+
+    renderCatalogo();
+    renderSeleccionados();
+  }
+
+  $('listaEquipos').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-toggle]');
+    if (!boton || boton.disabled) return;
+    alternarEquipo(Number(boton.dataset.toggle));
+  });
+
+  $('seleccionados').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-quitar]');
+    if (!boton) return;
+    alternarEquipo(Number(boton.dataset.quitar));
+  });
+
+  $('btnRecargarCatalogo').addEventListener('click', cargarCatalogo);
+  // ---------- Buscador de prestatarios ----------
+  let temporizadorBusqueda = null;
+  let consultaPendiente = 0;
+
+  function renderPrestatarioElegido() {
+    const caja = $('prestatarioElegido');
+    if (!estado.prestatario) {
+      caja.style.display = 'none';
+      caja.innerHTML = '';
+      return;
+    }
+    caja.style.display = 'block';
+    caja.innerHTML =
+      '<strong>' + esc(estado.prestatario.nombre) + '</strong>' +
+      esc(estado.prestatario.email) + ' · ' +
+      (estado.prestatario.rol === 'ROLE_TEACHER' ? 'Docente' : 'Alumno');
+  }
+
+  async function buscarPrestatarios(texto) {
+    const consultaActual = ++consultaPendiente;
+    try {
+      const datos = await api('/ventanilla/usuarios?buscar=' + encodeURIComponent(texto));
+      if (consultaActual !== consultaPendiente) return;
+
+      const usuarios = datos.usuarios || [];
+      estado.usuarios = usuarios;
+
+      $('resultadosUsuarios').innerHTML = usuarios.length === 0
+        ? '<p class="vacio">Sin resultados para la búsqueda.</p>'
+        : usuarios.map((item) => (
+            '<button type="button" class="usuario-item" data-usuario="' + item.id + '">' +
+              '<strong>' + esc(item.nombre) + '</strong>' +
+              '<small>' + esc(item.email) + ' · ' +
+                (item.rol === 'ROLE_TEACHER' ? 'Docente' : 'Alumno') + '</small>' +
+            '</button>'
+          )).join('');
+    } catch (error) {
+      $('resultadosUsuarios').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  $('buscarPrestatario').addEventListener('input', (evento) => {
+    const texto = evento.target.value.trim();
+    clearTimeout(temporizadorBusqueda);
+    temporizadorBusqueda = setTimeout(() => buscarPrestatarios(texto), 300);
+  });
+
+  $('resultadosUsuarios').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-usuario]');
+    if (!boton) return;
+
+    const id = Number(boton.dataset.usuario);
+    const elegido = (estado.usuarios || []).find((item) => item.id === id);
+    if (!elegido) return;
+
+    estado.prestatario = elegido;
+    $('buscarPrestatario').value = elegido.nombre;
+    $('resultadosUsuarios').innerHTML = '';
+    renderPrestatarioElegido();
+  });
+
+  // ---------- Registro del préstamo directo ----------
+  $('formDirecto').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    if (!estado.prestatario) {
+      mostrarMensaje('Seleccione el alumno o docente que recibe el préstamo.', 'error');
+      return;
+    }
+    if (estado.seleccionados.size === 0) {
+      mostrarMensaje('Seleccione al menos un equipo del catálogo.', 'error');
+      return;
+    }
+
+    const fechaValor = $('fecha').value;
+    const fecha = new Date(fechaValor);
+    if (!fechaValor || Number.isNaN(fecha.getTime())) {
+      mostrarMensaje('Indique una fecha estimada de devolución válida.', 'error');
+      return;
+    }
+    if (fecha.getTime() <= Date.now()) {
+      mostrarMensaje('La fecha estimada de devolución debe ser posterior a la fecha actual.', 'error');
+      return;
+    }
+
+    const justificacion = $('justificacion').value.trim();
+    if (justificacion.length < 10) {
+      mostrarMensaje('La justificación del préstamo directo debe tener al menos 10 caracteres.', 'error');
+      return;
+    }
+
+    if (!$('pruebas').checked) {
+      mostrarMensaje('Debe confirmar las pruebas previas de hardware y software antes de entregar.', 'error');
+      return;
+    }
+
+    if (!window.confirm('¿Registrar y entregar los equipos seleccionados a ' + estado.prestatario.nombre + '?')) return;
+
+    const boton = $('btnDirecto');
+    boton.disabled = true;
+    boton.textContent = 'Registrando…';
+
+    try {
+      const datos = await api('/ventanilla/prestamos-directos', {
+        method: 'POST',
+        body: JSON.stringify({
+          usuarioId: estado.prestatario.id,
+          fechaEstimadaDevolucion: fecha.toISOString(),
+          justificacion,
+          equipos: Array.from(estado.seleccionados.keys()),
+          pruebasPreviasOk: true,
+          observaciones: $('observaciones').value.trim()
+        })
+      });
+
+      mostrarMensaje(datos.mensaje, 'ok');
+
+      estado.seleccionados.clear();
+      estado.prestatario = null;
+      estado.usuarios = [];
+      $('buscarPrestatario').value = '';
+      $('resultadosUsuarios').innerHTML = '';
+      $('justificacion').value = '';
+      $('observaciones').value = '';
+      $('pruebas').checked = false;
+      $('fecha').value = valorInputFecha(fechaSugerida());
+      renderPrestatarioElegido();
+      renderSeleccionados();
+
+      await Promise.all([cargarCatalogo(), cargarActivos(), cargarPendientes(), cargarMovimientos()]);
+    } catch (error) {
+      const detalle = (error.datos && error.datos.detalle)
+        ? ' ' + error.datos.detalle.map((equipo) => (equipo.nombre || '#' + equipo.id) + ': ' + equipo.motivo).join('; ')
+        : '';
+      mostrarMensaje(error.message + detalle, 'error');
+    } finally {
+      boton.disabled = false;
+      boton.textContent = 'Registrar entrega directa';
+    }
+  });
+  // ---------- Movimientos y daños ----------
+  async function cargarMovimientos() {
+    const soloDanos = $('filtroMovimientos').value === '1';
+    try {
+      const datos = await api('/ventanilla/movimientos?limite=80' + (soloDanos ? '&soloDanos=1' : ''));
+      estado.movimientos = datos.movimientos || [];
+      renderMovimientos(soloDanos);
+    } catch (error) {
+      $('listaMovimientos').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  function renderMovimientos(soloDanos) {
+    const contenedor = $('listaMovimientos');
+    if (estado.movimientos.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">' + (
+        soloDanos
+          ? 'No hay incidencias registradas.'
+          : 'Todavía no hay movimientos de ventanilla.'
+      ) + '</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.movimientos.map((movimiento) => {
+      const esEntrega = String(movimiento.tipo_movimiento).indexOf('Check-out') === 0;
+      const conDanos = movimiento.estado_devolucion && movimiento.estado_devolucion !== 'Buen estado';
+      const clases = 'movimiento' + (esEntrega ? '' : ' devolucion') + (conDanos ? ' incidencia' : '');
+
+      const pruebas = esEntrega
+        ? 'Pruebas previas: ' + (movimiento.pruebas_previas_ok ? 'sí' : 'no')
+        : 'Resultado técnico: ' + (movimiento.estado_devolucion || '—');
+
+      const afectados = movimiento.equipos_afectados
+        ? ' · Equipos afectados: #' + String(movimiento.equipos_afectados).split(',').join(', #')
+        : '';
+
+      const observaciones = movimiento.observaciones_entrega || movimiento.observaciones_devolucion;
+
+      return '' +
+        '<article class="' + clases + '">' +
+          '<div>' +
+            '<h3>Solicitud #' + movimiento.solicitud_id + ' · ' + esc(movimiento.tipo_movimiento) +
+              ' <span class="chip tipo">' + esc(nombreTipo(movimiento.tipo_solicitud)) + '</span></h3>' +
+            '<p>' +
+              '<strong>Prestatario:</strong> ' + esc(movimiento.solicitante) +
+                ' (' + esc(movimiento.solicitante_email) + ')<br>' +
+              '<strong>Encargado:</strong> ' + esc(movimiento.encargado) + '<br>' +
+              esc(pruebas) + afectados +
+              (movimiento.danos_reportados
+                ? '<br><strong>Daños:</strong> ' + esc(movimiento.danos_reportados)
+                : '') +
+              (observaciones
+                ? '<br><strong>Observaciones:</strong> ' + esc(observaciones)
+                : '') +
+            '</p>' +
+          '</div>' +
+          '<span class="fecha">' + formatearFecha(movimiento.fecha_movimiento) + '</span>' +
+        '</article>';
+    }).join('');
+  }
+
+  $('btnRecargarMovimientos').addEventListener('click', cargarMovimientos);
+  $('filtroMovimientos').addEventListener('change', cargarMovimientos);
+
+  // ---------- Inicialización ----------
+  $('fecha').value = valorInputFecha(fechaSugerida());
+  renderPrestatarioElegido();
+  renderSeleccionados();
+  activarTab('entregas');
+
+  Promise.all([
+    cargarPendientes(),
+    cargarActivos(),
+    cargarCatalogo(),
+    cargarMovimientos()
+  ]).catch((error) => mostrarMensaje(error.message, 'error'));
+})();
+</script>
+
+</body>
+</html>
+

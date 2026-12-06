@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LabControl | Iniciar sesión</title>
+<style>
+  :root { --azul:#1d4ed8; --azul-osc:#1e3a8a; --gris:#64748b; --borde:#e2e8f0; --fondo:#f8fafc; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', system-ui, sans-serif; }
+  body { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1e3a8a,#1d4ed8 55%,#3b82f6); padding:24px; }
+  .card { width:100%; max-width:880px; display:grid; grid-template-columns:1fr 1fr; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,.35); }
+  .panel { padding:44px 38px; background:linear-gradient(160deg,#1e3a8a,#1d4ed8); color:#fff; display:flex; flex-direction:column; justify-content:space-between; }
+  .logo { font-size:26px; font-weight:700; letter-spacing:.5px; }
+  .logo span { color:#93c5fd; }
+  .panel p { color:#c7d7fe; font-size:14px; line-height:1.6; margin-top:14px; }
+  .roles { list-style:none; margin-top:26px; display:grid; gap:10px; font-size:13px; color:#dbeafe; }
+  .roles li::before { content:'✔'; color:#93c5fd; margin-right:8px; }
+  .form-side { padding:44px 38px; }
+  h1 { font-size:22px; color:#0f172a; margin-bottom:6px; }
+  .sub { font-size:13px; color:var(--gris); margin-bottom:26px; }
+  label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+  input { width:100%; padding:11px 13px; border:1px solid var(--borde); border-radius:9px; font-size:14px; margin-bottom:16px; outline:none; transition:.2s; }
+  input:focus { border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+  button { width:100%; padding:12px; border:none; border-radius:9px; background:var(--azul); color:#fff; font-size:14px; font-weight:600; cursor:pointer; transition:.2s; }
+  button:hover { background:var(--azul-osc); }
+  button:disabled { opacity:.6; cursor:not-allowed; }
+  .demo { margin-top:22px; border-top:1px dashed var(--borde); padding-top:16px; }
+  .demo p { font-size:12px; color:var(--gris); margin-bottom:8px; }
+  .demo-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .demo-grid button { background:var(--fondo); color:#334155; border:1px solid var(--borde); font-size:12px; padding:8px; font-weight:500; }
+  .demo-grid button:hover { background:#eef2ff; border-color:#c7d2fe; color:var(--azul-osc); }
+  .alerta { display:none; margin-bottom:16px; padding:10px 12px; border-radius:8px; font-size:13px; }
+  .alerta.error { display:block; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .alerta.ok { display:block; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; }
+  .sesion { display:none; margin-top:18px; padding:14px; background:var(--fondo); border:1px solid var(--borde); border-radius:10px; font-size:13px; color:#334155; }
+  .sesion b { color:#0f172a; }
+  .badge { display:inline-block; margin-top:6px; padding:3px 9px; border-radius:999px; background:#dbeafe; color:var(--azul-osc); font-size:11px; font-weight:700; }
+  .token { display:block; margin-top:8px; font-family:Consolas, monospace; font-size:11px; color:#64748b; word-break:break-all; }
+  .ir-panel { display:inline-block; margin-top:10px; font-size:12px; font-weight:700; color:var(--azul); text-decoration:none; }
+  .ir-panel:hover { text-decoration:underline; }
+  #btnSalir { display:none; margin-top:12px; background:#ef4444; }
+  #btnSalir:hover { background:#dc2626; }
+  @media (max-width:720px){ .card{grid-template-columns:1fr;} .panel{display:none;} }
+</style>
+</head>
+<body>
+  <main class="card">
+    <section class="panel">
+      <div>
+        <div class="logo">Lab<span>Control</span></div>
+        <p>Sistema centralizado de inventario y control de préstamos de los laboratorios universitarios.</p>
+        <ul class="roles">
+          <li>Alumno: solicita equipos y consulta sus solicitudes</li>
+          <li>Docente: autoriza solicitudes de préstamo</li>
+          <li>Encargado: entrega, recibe y verifica equipos</li>
+          <li>Administrador: gestiona inventario y usuarios</li>
+        </ul>
+      </div>
+      <p style="font-size:12px;color:#93c5fd">Universidad · Laboratorios de Cómputo</p>
+    </section>
+
+    <section class="form-side">
+      <h1>Iniciar sesión</h1>
+      <p class="sub">Ingrese sus credenciales institucionales para continuar.</p>
+
+      <div id="alerta" class="alerta"></div>
+
+      <form id="formLogin" novalidate>
+        <label for="email">Correo electrónico</label>
+        <input id="email" name="email" type="email" placeholder="usuario@labcontrol.com" autocomplete="username" required />
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        <button id="btnIngresar" type="submit">Ingresar</button>
+      </form>
+
+      <div class="demo">
+        <p>Cuentas de prueba (cada usuario tiene su propia contraseña)</p>
+        <div class="demo-grid">
+          <button type="button" data-demo="alumno@labcontrol.com" data-pass="alumno123">Alumno</button>
+          <button type="button" data-demo="docente@labcontrol.com" data-pass="docente123">Docente</button>
+          <button type="button" data-demo="encargado@labcontrol.com" data-pass="encargado123">Encargado</button>
+          <button type="button" data-demo="admin@labcontrol.com" data-pass="admin123">Administrador</button>
+        </div>
+      </div>
+
+      <div id="sesion" class="sesion"></div>
+      <button id="btnSalir" type="button">Cerrar sesión</button>
+    </section>
+  </main>
+<script>
+  const API = '/api/auth';
+  const alerta = document.getElementById('alerta');
+  const sesion = document.getElementById('sesion');
+  const btnSalir = document.getElementById('btnSalir');
+  const btnIngresar = document.getElementById('btnIngresar');
+  const inputEmail = document.getElementById('email');
+  const inputPassword = document.getElementById('password');
+
+  function mostrarAlerta(mensaje, tipo) {
+    alerta.textContent = mensaje;
+    alerta.className = 'alerta ' + tipo;
+  }
+
+  function pintarSesion(usuario, token) {
+    sesion.style.display = 'block';
+    sesion.innerHTML =
+      'Bienvenido, <b>' + usuario.nombre + '</b><br>' + usuario.email +
+      '<span class="badge">' + usuario.rol + '</span>' +
+      '<span class="token">Token: ' + token.slice(0, 48) + '…</span>' +
+      (usuario.rol === 'ROLE_STUDENT'
+        ? '<a class="ir-panel" href="/alumno">Entrar al panel de Alumno →</a>'
+        : '') +
+      (usuario.rol === 'ROLE_TEACHER'
+        ? '<a class="ir-panel" href="/docente">Entrar al panel de Docente →</a>'
+        : '') +
+      (usuario.rol === 'ROLE_LAB_ASSISTANT'
+        ? '<a class="ir-panel" href="/encargado">Entrar al panel de Encargado →</a>'
+        : '');
+    btnSalir.style.display = 'block';
+  }
+
+  document.querySelectorAll('[data-demo]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      inputEmail.value = btn.dataset.demo;
+      inputPassword.value = btn.dataset.pass;
+      alerta.className = 'alerta';
+    });
+  });
+
+  document.getElementById('formLogin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    alerta.className = 'alerta';
+
+    const email = inputEmail.value.trim();
+    const password = inputPassword.value;
+
+    if (!email || !password) {
+      mostrarAlerta('Debe ingresar correo y contraseña.', 'error');
+      return;
+    }
+
+    btnIngresar.disabled = true;
+    btnIngresar.textContent = 'Verificando…';
+
+    try {
+      const respuesta = await fetch(API + '/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const datos = await respuesta.json();
+
+      if (!respuesta.ok) {
+        mostrarAlerta(datos.error || 'No fue posible iniciar sesión.', 'error');
+        return;
+      }
+
+      localStorage.setItem('labcontrol_token', datos.token);
+      localStorage.setItem('labcontrol_usuario', JSON.stringify(datos.usuario));
+      mostrarAlerta(datos.mensaje || 'Inicio de sesión exitoso.', 'ok');
+      pintarSesion(datos.usuario, datos.token);
+    } catch (error) {
+      mostrarAlerta('Error de conexión con el servidor. Verifique que el backend esté activo.', 'error');
+    } finally {
+      btnIngresar.disabled = false;
+      btnIngresar.textContent = 'Ingresar';
+    }
+  });
+
+  btnSalir.addEventListener('click', () => {
+    localStorage.removeItem('labcontrol_token');
+    localStorage.removeItem('labcontrol_usuario');
+    sesion.style.display = 'none';
+    btnSalir.style.display = 'none';
+    inputPassword.value = '';
+    mostrarAlerta('Sesión cerrada correctamente.', 'ok');
+  });
+</script>
+</body>
+</html>
+

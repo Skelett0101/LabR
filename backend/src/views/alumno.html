@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LabControl | Panel de Alumno</title>
+<style>
+  :root { --azul:#1d4ed8; --azul-osc:#1e3a8a; --gris:#64748b; --borde:#e2e8f0;
+          --fondo:#f1f5f9; --verde:#16a34a; --ambar:#d97706; --rojo:#dc2626; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', system-ui, sans-serif; }
+  body { background:var(--fondo); color:#0f172a; min-height:100vh; }
+
+  /* ---------- Barra superior ---------- */
+  .topbar { background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; padding:14px 28px;
+            display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .brand { font-size:20px; font-weight:700; letter-spacing:.3px; }
+  .brand span { color:#93c5fd; }
+  .rol-badge { background:rgba(255,255,255,.18); border-radius:999px; padding:3px 10px; font-size:11px;
+               font-weight:600; margin-left:8px; vertical-align:middle; }
+  .usuario { display:flex; align-items:center; gap:14px; }
+  .usuario strong { display:block; font-size:14px; }
+  .usuario small { color:#c7d7fe; font-size:12px; }
+
+  /* ---------- Contenedor ---------- */
+  .contenedor { max-width:1120px; margin:0 auto; padding:24px 20px 60px; }
+
+  /* ---------- Estadísticas ---------- */
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:22px; }
+  .stat { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px 18px; }
+  .stat span { font-size:26px; font-weight:700; color:var(--azul-osc); }
+  .stat p { font-size:12px; color:var(--gris); margin-top:2px; }
+
+  /* ---------- Pestañas ---------- */
+  .tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab { background:#fff; border:1px solid var(--borde); border-radius:999px; padding:9px 18px;
+         font-size:13px; font-weight:600; color:#334155; cursor:pointer; transition:.2s; }
+  .tab:hover { border-color:#c7d2fe; color:var(--azul-osc); }
+  .tab.activo { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .contador { display:inline-block; min-width:18px; padding:0 5px; border-radius:999px;
+              background:#e0e7ff; color:var(--azul-osc); font-size:11px; margin-left:6px; }
+  .tab.activo .contador { background:rgba(255,255,255,.25); color:#fff; }
+
+  /* ---------- Mensajes ---------- */
+  .mensaje { display:none; margin-bottom:16px; padding:11px 14px; border-radius:9px; font-size:13px; }
+  .mensaje.ok { display:block; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; }
+  .mensaje.error { display:block; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .mensaje.info { display:block; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+
+  /* ---------- Paneles ---------- */
+  .panel { display:none; }
+  .panel.activo { display:block; }
+
+  /* ---------- Filtros ---------- */
+  .filtros { display:grid; grid-template-columns:1fr 220px auto; gap:10px; margin-bottom:16px; }
+  .filtros input, .filtros select, .tarjeta input, .tarjeta select, .tarjeta textarea {
+    width:100%; padding:10px 12px; border:1px solid var(--borde); border-radius:9px;
+    font-size:13px; outline:none; background:#fff; }
+  .filtros input:focus, .filtros select:focus, .tarjeta input:focus,
+  .tarjeta select:focus, .tarjeta textarea:focus {
+    border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+
+  /* ---------- Catálogo ---------- */
+  .grid-equipos { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+  .equipo { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px;
+            display:flex; flex-direction:column; gap:8px; transition:.2s; }
+  .equipo:hover { box-shadow:0 8px 22px rgba(15,23,42,.08); transform:translateY(-1px); }
+  .equipo header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .codigo { font-family:Consolas, monospace; font-size:11px; color:var(--gris); }
+  .equipo h3 { font-size:15px; line-height:1.3; }
+  .equipo .meta { font-size:12px; color:var(--gris); }
+  .equipo.seleccionado { border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+
+  .chip { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .estado-disponible { background:#dcfce7; color:#166534; }
+  .estado-prestado { background:#fef3c7; color:#92400e; }
+  .estado-solicitado { background:#e0e7ff; color:#3730a3; }
+  .estado-no { background:#f1f5f9; color:#475569; }
+
+  /* ---------- Botones ---------- */
+  button { font-family:inherit; }
+  .btn { padding:10px 16px; border:none; border-radius:9px; background:var(--azul); color:#fff;
+         font-size:13px; font-weight:600; cursor:pointer; transition:.2s; }
+  .btn:hover { background:var(--azul-osc); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-secundario { padding:9px 14px; border:1px solid var(--borde); border-radius:9px; background:#fff;
+                    color:#334155; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn-secundario:hover { border-color:#c7d2fe; color:var(--azul-osc); }
+  .btn-peligro { background:#fee2e2; color:var(--rojo); border:1px solid #fecaca; }
+  .btn-peligro:hover { background:#fecaca; }
+
+  /* ---------- Nueva solicitud ---------- */
+  .dos-columnas { display:grid; grid-template-columns:340px 1fr; gap:16px; align-items:start; }
+  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:18px; }
+  .tarjeta h2 { font-size:15px; margin-bottom:12px; color:#0f172a; }
+  .tarjeta label { display:block; font-size:12px; font-weight:600; color:#334155; margin:12px 0 5px; }
+  .tarjeta textarea { resize:vertical; }
+  .tarjeta .btn { width:100%; margin-top:16px; }
+
+  .seleccionados { display:flex; flex-direction:column; gap:8px; }
+  .sel-item { display:flex; justify-content:space-between; align-items:center; gap:10px;
+              background:var(--fondo); border:1px solid var(--borde); border-radius:9px; padding:9px 11px; }
+  .sel-item div strong { display:block; font-size:13px; }
+  .sel-item div small { font-size:11px; color:var(--gris); }
+  .sel-item button { border:none; background:transparent; color:var(--rojo); font-size:16px; cursor:pointer; }
+  .vacio { font-size:12px; color:var(--gris); line-height:1.5; }
+
+  /* ---------- Mis solicitudes ---------- */
+  .cabecera-panel { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .cabecera-panel h2 { font-size:16px; }
+  .tarjetas-solicitud { display:flex; flex-direction:column; gap:12px; }
+  .solicitud { background:#fff; border:1px solid var(--borde); border-left:4px solid var(--azul);
+               border-radius:12px; padding:16px 18px; display:grid;
+               grid-template-columns:1fr auto; gap:10px; align-items:center; }
+  .solicitud h3 { font-size:14px; margin-bottom:4px; }
+  .solicitud .detalle { font-size:12px; color:var(--gris); line-height:1.6; }
+  .solicitud .acciones { display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+  .solicitud.pendiente { border-left-color:var(--ambar); }
+  .solicitud.autorizada { border-left-color:var(--azul); }
+  .solicitud.entregada { border-left-color:var(--verde); }
+  .solicitud.rechazada, .solicitud.cancelada { border-left-color:var(--rojo); }
+  .solicitud.devuelta, .solicitud.finalizada { border-left-color:var(--gris); }
+  .estado-pendiente { background:#fef3c7; color:#92400e; }
+  .estado-autorizada { background:#dbeafe; color:#1e40af; }
+  .estado-entregada { background:#dcfce7; color:#166534; }
+  .estado-rechazada, .estado-cancelada { background:#fee2e2; color:#991b1b; }
+  .estado-devuelta, .estado-finalizada { background:#f1f5f9; color:#475569; }
+
+  .bloqueo { max-width:520px; margin:80px auto; background:#fff; border:1px solid var(--borde);
+             border-radius:14px; padding:32px; text-align:center; }
+  .bloqueo h1 { font-size:18px; margin-bottom:10px; }
+  .bloqueo p { font-size:13px; color:var(--gris); margin-bottom:18px; }
+
+  @media (max-width:820px) {
+    .stats { grid-template-columns:1fr; }
+    .filtros { grid-template-columns:1fr; }
+    .dos-columnas { grid-template-columns:1fr; }
+    .solicitud { grid-template-columns:1fr; }
+    .solicitud .acciones { align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Lab<span>Control</span><span class="rol-badge">Módulo Alumno</span></div>
+  <div class="usuario">
+    <div>
+      <strong id="nombreUsuario">—</strong>
+      <small id="emailUsuario">—</small>
+    </div>
+    <button id="btnSalir" class="btn-secundario">Cerrar sesión</button>
+  </div>
+</header>
+
+<main class="contenedor" id="contenido">
+  <section class="stats">
+    <div class="stat"><span id="statDisponibles">0</span><p>Equipos disponibles</p></div>
+    <div class="stat"><span id="statPendientes">0</span><p>Solicitudes pendientes</p></div>
+    <div class="stat"><span id="statActivas">0</span><p>Préstamos activos</p></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab activo" data-tab="catalogo">Catálogo</button>
+    <button class="tab" data-tab="nueva">Nueva solicitud<span class="contador" id="contadorSel">0</span></button>
+    <button class="tab" data-tab="solicitudes">Mis solicitudes</button>
+  </nav>
+
+  <div id="mensaje" class="mensaje"></div>
+
+  <!-- ============ CATÁLOGO ============ -->
+  <section id="panel-catalogo" class="panel activo">
+    <div class="filtros">
+      <input id="buscar" type="search" placeholder="Buscar por nombre, código o categoría…" />
+      <select id="filtroCategoria">
+        <option value="">Todas las categorías</option>
+      </select>
+      <button id="btnRecargar" class="btn-secundario" type="button">Actualizar</button>
+    </div>
+    <div id="listaEquipos" class="grid-equipos"></div>
+  </section>
+
+  <!-- ============ NUEVA SOLICITUD ============ -->
+  <section id="panel-nueva" class="panel">
+    <div class="dos-columnas">
+      <div class="tarjeta">
+        <h2>Equipos seleccionados</h2>
+        <div id="seleccionados" class="seleccionados">
+          <p class="vacio">Aún no ha seleccionado equipos. Vaya al catálogo y presione “Solicitar”.</p>
+        </div>
+      </div>
+
+      <form id="formSolicitud" class="tarjeta" novalidate>
+        <h2>Datos de la solicitud</h2>
+
+        <label for="docente">Docente que autoriza</label>
+        <select id="docente" required>
+          <option value="">Seleccione un docente…</option>
+        </select>
+
+        <label for="fecha">Fecha estimada de devolución</label>
+        <input id="fecha" type="datetime-local" required />
+
+        <label for="justificacion">Justificación / motivo académico</label>
+        <textarea id="justificacion" rows="4" maxlength="500"
+          placeholder="Ej.: Práctica de laboratorio de redes del curso de Redes de Computadoras."></textarea>
+
+        <button id="btnEnviar" class="btn" type="submit">Enviar solicitud</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ MIS SOLICITUDES ============ -->
+  <section id="panel-solicitudes" class="panel">
+    <div class="cabecera-panel">
+      <h2>Historial de solicitudes</h2>
+      <button id="btnRecargarSolicitudes" class="btn-secundario" type="button">Actualizar</button>
+    </div>
+    <div id="listaSolicitudes" class="tarjetas-solicitud"></div>
+  </section>
+</main>
+
+
+<script>
+(function () {
+  'use strict';
+
+  const token = localStorage.getItem('labcontrol_token');
+  const usuario = JSON.parse(localStorage.getItem('labcontrol_usuario') || 'null');
+
+  // ---------- Control de acceso ----------
+  if (!token || !usuario) {
+    window.location.href = '/login';
+    return;
+  }
+
+  if (usuario.rol !== 'ROLE_STUDENT') {
+    document.body.innerHTML =
+      '<div class="bloqueo">' +
+        '<h1>Acceso restringido</h1>' +
+        '<p>Este panel es exclusivo del rol <strong>Alumno</strong>.<br>Su rol actual es <strong>' +
+          usuario.rol + '</strong>.</p>' +
+        '<a class="btn" href="/login" style="display:inline-block;text-decoration:none">Volver al inicio de sesión</a>' +
+      '</div>';
+    return;
+  }
+
+  // ---------- Referencias ----------
+  const $ = (id) => document.getElementById(id);
+  const estado = { equipos: [], seleccionados: new Map(), solicitudes: [] };
+
+  $('nombreUsuario').textContent = usuario.nombre;
+  $('emailUsuario').textContent = usuario.email;
+
+  $('btnSalir').addEventListener('click', () => {
+    localStorage.removeItem('labcontrol_token');
+    localStorage.removeItem('labcontrol_usuario');
+    window.location.href = '/login';
+  });
+
+  // ---------- Utilidades ----------
+  async function api(ruta, opciones = {}) {
+    const respuesta = await fetch('/api' + ruta, Object.assign({}, opciones, {
+      headers: Object.assign(
+        { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        opciones.headers || {}
+      )
+    }));
+
+    let datos = null;
+    try { datos = await respuesta.json(); } catch (e) { datos = null; }
+
+    if (!respuesta.ok) {
+      const error = new Error((datos && datos.error) || 'Error de comunicación con el servidor');
+      error.status = respuesta.status;
+      error.datos = datos;
+      throw error;
+    }
+    return datos;
+  }
+
+  let temporizador = null;
+  function mostrarMensaje(texto, tipo) {
+    const caja = $('mensaje');
+    caja.textContent = texto;
+    caja.className = 'mensaje ' + (tipo || 'ok');
+    clearTimeout(temporizador);
+    if (tipo !== 'error') {
+      temporizador = setTimeout(() => { caja.className = 'mensaje'; }, 6000);
+    }
+  }
+
+  function limpiarMensaje() { $('mensaje').className = 'mensaje'; }
+
+  function esc(valor) {
+    return String(valor === null || valor === undefined ? '' : valor)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatearFecha(valor) {
+    if (!valor) return '—';
+    const fecha = new Date(valor);
+    if (Number.isNaN(fecha.getTime())) return String(valor);
+    return fecha.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function valorInputFecha(fecha) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return fecha.getFullYear() + '-' + pad(fecha.getMonth() + 1) + '-' + pad(fecha.getDate()) +
+      'T' + pad(fecha.getHours()) + ':' + pad(fecha.getMinutes());
+  }
+
+  // ---------- Pestañas ----------
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('activo'));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('activo'));
+      tab.classList.add('activo');
+      $('panel-' + tab.dataset.tab).classList.add('activo');
+      limpiarMensaje();
+    });
+  });
+
+  function activarTab(nombre) {
+    const tab = document.querySelector('.tab[data-tab="' + nombre + '"]');
+    if (tab) tab.click();
+  }
+
+  // ---------- Catálogo ----------
+  function chipEquipo(equipo) {
+    if (equipo.disponible) return '<span class="chip estado-disponible">Disponible</span>';
+    if (equipo.solicitado) return '<span class="chip estado-solicitado">Solicitado</span>';
+    if (equipo.estado === 'Prestado') return '<span class="chip estado-prestado">Prestado</span>';
+    return '<span class="chip estado-no">' + esc(equipo.estado) + '</span>';
+  }
+
+  function renderCatalogo() {
+    const contenedor = $('listaEquipos');
+
+    if (estado.equipos.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">No se encontraron equipos con los filtros aplicados.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.equipos.map((equipo) => {
+      const seleccionado = estado.seleccionados.has(equipo.id);
+      const boton = equipo.disponible
+        ? '<button class="btn" type="button" data-agregar="' + equipo.id + '">' +
+            (seleccionado ? 'Quitar' : 'Solicitar') + '</button>'
+        : '<button class="btn" type="button" disabled>No disponible</button>';
+
+      return (
+        '<article class="equipo' + (seleccionado ? ' seleccionado' : '') + '">' +
+          '<header><span class="codigo">' + esc(equipo.codigo_inventario) + '</span>' +
+            chipEquipo(equipo) + '</header>' +
+          '<h3>' + esc(equipo.nombre) + '</h3>' +
+          '<p class="meta">' + esc(equipo.categoria || 'Sin categoría') +
+            ' · ' + esc(equipo.ubicacion || 'Sin ubicación') + '</p>' +
+          boton +
+        '</article>'
+      );
+    }).join('');
+  }
+
+  async function cargarCatalogo() {
+    try {
+      const parametros = new URLSearchParams();
+      if ($('filtroCategoria').value) parametros.set('categoria', $('filtroCategoria').value);
+      if ($('buscar').value.trim()) parametros.set('buscar', $('buscar').value.trim());
+      const consulta = parametros.toString() ? '?' + parametros.toString() : '';
+
+      const datos = await api('/equipos' + consulta);
+      estado.equipos = datos.equipos;
+      $('statDisponibles').textContent = datos.disponibles;
+      renderCatalogo();
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  }
+
+  // ---------- Selección de equipos ----------
+  function renderSeleccionados() {
+    const contenedor = $('seleccionados');
+    const equipos = Array.from(estado.seleccionados.values());
+    $('contadorSel').textContent = equipos.length;
+
+    if (equipos.length === 0) {
+      contenedor.innerHTML =
+        '<p class="vacio">Aún no ha seleccionado equipos. Vaya al catálogo y presione “Solicitar”.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = equipos.map((equipo) =>
+      '<div class="sel-item">' +
+        '<div><strong>' + esc(equipo.nombre) + '</strong>' +
+          '<small>' + esc(equipo.codigo_inventario) + ' · ' + esc(equipo.categoria || '') + '</small></div>' +
+        '<button type="button" data-quitar="' + equipo.id + '" title="Quitar">✕</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  $('listaEquipos').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-agregar]');
+    if (!boton) return;
+
+    const id = Number(boton.dataset.agregar);
+    const equipo = estado.equipos.find((item) => item.id === id);
+    if (!equipo || !equipo.disponible) return;
+
+    if (estado.seleccionados.has(id)) {
+      estado.seleccionados.delete(id);
+    } else {
+      estado.seleccionados.set(id, equipo);
+    }
+
+    renderCatalogo();
+    renderSeleccionados();
+  });
+
+  $('seleccionados').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-quitar]');
+    if (!boton) return;
+    estado.seleccionados.delete(Number(boton.dataset.quitar));
+    renderCatalogo();
+    renderSeleccionados();
+  });
+
+  // ---------- Docentes que autorizan ----------
+  async function cargarDocentes() {
+    try {
+      const datos = await api('/solicitudes/docentes');
+      const select = $('docente');
+      select.innerHTML = '<option value="">Seleccione un docente…</option>';
+
+      datos.docentes.forEach((docente) => {
+        const opcion = document.createElement('option');
+        opcion.value = docente.id;
+        opcion.textContent = docente.nombre + ' (' + docente.email + ')';
+        select.appendChild(opcion);
+      });
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  }
+
+  // ---------- Categorías del filtro ----------
+  async function cargarCategorias() {
+    try {
+      const datos = await api('/equipos/categorias');
+      const select = $('filtroCategoria');
+
+      datos.categorias.forEach((categoria) => {
+        const opcion = document.createElement('option');
+        opcion.value = categoria.id;
+        opcion.textContent = categoria.nombre;
+        select.appendChild(opcion);
+      });
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  }
+
+  // ---------- Fecha sugerida para la devolución ----------
+  function fechaSugerida() {
+    const fecha = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    fecha.setHours(10, 0, 0, 0);
+    return fecha;
+  }
+
+  // ---------- Crear solicitud ----------
+  $('formSolicitud').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    const boton = $('btnEnviar');
+    const equipos = Array.from(estado.seleccionados.keys());
+    const justificacion = $('justificacion').value.trim();
+
+    if (equipos.length === 0) {
+      mostrarMensaje('Seleccione al menos un equipo en el catálogo.', 'error');
+      return;
+    }
+    if (!$('docente').value) {
+      mostrarMensaje('Seleccione el docente que autorizará el préstamo.', 'error');
+      return;
+    }
+    if (!$('fecha').value) {
+      mostrarMensaje('Indique la fecha estimada de devolución.', 'error');
+      return;
+    }
+    if (justificacion.length < 10) {
+      mostrarMensaje('La justificación debe tener al menos 10 caracteres.', 'error');
+      return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = 'Enviando…';
+
+    try {
+      const datos = await api('/solicitudes', {
+        method: 'POST',
+        body: JSON.stringify({
+          docenteId: Number($('docente').value),
+          fechaEstimadaDevolucion: $('fecha').value,
+          justificacion: justificacion,
+          equipos: equipos
+        })
+      });
+
+      estado.seleccionados.clear();
+      renderSeleccionados();
+      $('formSolicitud').reset();
+      $('fecha').value = valorInputFecha(fechaSugerida());
+
+      mostrarMensaje(datos.mensaje, 'ok');
+      await Promise.all([cargarCatalogo(), cargarSolicitudes()]);
+      activarTab('solicitudes');
+    } catch (error) {
+      const detalle = error.datos && Array.isArray(error.datos.detalle)
+        ? ' (' + error.datos.detalle
+            .map((d) => (d.nombre || d.codigo_inventario || 'Equipo ' + d.id) + ': ' + d.motivo)
+            .join('; ') + ')'
+        : '';
+      mostrarMensaje(error.message + detalle, 'error');
+      await cargarCatalogo();
+    } finally {
+      boton.disabled = false;
+      boton.textContent = 'Enviar solicitud';
+    }
+  });
+
+  // ---------- Mis solicitudes ----------
+  async function cargarSolicitudes() {
+    try {
+      const datos = await api('/solicitudes/mis-solicitudes');
+      estado.solicitudes = datos.solicitudes;
+      renderSolicitudes();
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  }
+
+  function renderSolicitudes() {
+    const contenedor = $('listaSolicitudes');
+    const pendientes = estado.solicitudes.filter((s) => s.estado_solicitud === 'Pendiente').length;
+    const activas = estado.solicitudes.filter((s) => s.estado_solicitud === 'Entregada').length;
+
+    $('statPendientes').textContent = pendientes;
+    $('statActivas').textContent = activas;
+
+    if (estado.solicitudes.length === 0) {
+      contenedor.innerHTML =
+        '<p class="vacio">Todavía no ha registrado solicitudes. Comience en la pestaña Catálogo.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.solicitudes.map((solicitud) => {
+      const clase = String(solicitud.estado_solicitud).toLowerCase();
+      const botonCancelar = solicitud.estado_solicitud === 'Pendiente'
+        ? '<button class="btn-secundario btn-peligro" data-cancelar="' + solicitud.id + '">Cancelar solicitud</button>'
+        : '';
+
+      return (
+        '<article class="solicitud ' + clase + '">' +
+          '<div>' +
+            '<h3>Solicitud #' + solicitud.id + ' · ' + solicitud.total_equipos + ' equipo(s)</h3>' +
+            '<p class="detalle">' +
+              '<strong>Equipos:</strong> ' + esc(solicitud.equipos) + '<br>' +
+              '<strong>Docente autoriza:</strong> ' + esc(solicitud.docente) + '<br>' +
+              '<strong>Registrada:</strong> ' + formatearFecha(solicitud.fecha_solicitud) +
+              ' · <strong>Devolución estimada:</strong> ' + formatearFecha(solicitud.fecha_estimada_devolucion) +
+            '</p>' +
+          '</div>' +
+          '<div class="acciones">' +
+            '<span class="chip estado-' + clase + '">' + esc(solicitud.estado_solicitud) + '</span>' +
+            botonCancelar +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+  }
+
+  $('listaSolicitudes').addEventListener('click', async (evento) => {
+    const boton = evento.target.closest('[data-cancelar]');
+    if (!boton) return;
+
+    const id = Number(boton.dataset.cancelar);
+    if (!window.confirm('¿Confirma la cancelación de la solicitud #' + id + '?')) return;
+
+    boton.disabled = true;
+
+    try {
+      const datos = await api('/solicitudes/' + id + '/cancelar', { method: 'PATCH' });
+      mostrarMensaje(datos.mensaje, 'ok');
+      await Promise.all([cargarSolicitudes(), cargarCatalogo()]);
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+      boton.disabled = false;
+    }
+  });
+
+  // ---------- Filtros y recargas ----------
+  let temporizadorBusqueda = null;
+
+  $('buscar').addEventListener('input', () => {
+    clearTimeout(temporizadorBusqueda);
+    temporizadorBusqueda = setTimeout(cargarCatalogo, 350);
+  });
+  $('filtroCategoria').addEventListener('change', cargarCatalogo);
+  $('btnRecargar').addEventListener('click', cargarCatalogo);
+  $('btnRecargarSolicitudes').addEventListener('click', cargarSolicitudes);
+
+  // ---------- Inicio ----------
+  (async function iniciar() {
+    $('fecha').value = valorInputFecha(fechaSugerida());
+    $('fecha').min = valorInputFecha(new Date());
+
+    await Promise.all([cargarCategorias(), cargarCatalogo(), cargarDocentes(), cargarSolicitudes()]);
+    renderSeleccionados();
+  })();
+})();
+</script>
+</body>
+</html>
+
