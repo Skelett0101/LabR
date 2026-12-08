@@ -142,7 +142,7 @@ Pruebas cubiertas: login de los cuatro roles, 401 sin token, catálogo para doce
 | Alumno | ✅ Completado (`MODULO_ALUMNO.md`) |
 | **Docente** | ✅ Completado (este documento) |
 | Encargado (ventanilla) | ✅ Completado (`MODULO_ENCARGADO.md`): check-out/check-in, pruebas previas obligatorias, daños (`movimientos_ventanilla`) y préstamo directo. |
-| Administrador | ⏳ Pendiente: CRUD de usuarios e inventario, reportes globales. |
+| Administrador | ✅ Completado (`MODULO_ADMIN.md`): CRUD de usuarios, inventario/categorías y reportes globales. |
 | Frontend React (FE-01/FE-02) | ⏳ Pendiente: consumir estos endpoints y retirar las cuentas demo del login en producción. |
 
 ### Notas para el módulo Encargado

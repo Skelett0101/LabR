@@ -115,6 +115,9 @@
         : '') +
       (usuario.rol === 'ROLE_LAB_ASSISTANT'
         ? '<a class="ir-panel" href="/encargado">Entrar al panel de Encargado →</a>'
+        : '') +
+      (usuario.rol === 'ROLE_ADMIN'
+        ? '<a class="ir-panel" href="/admin">Entrar al panel de Administrador →</a>'
         : '');
     btnSalir.style.display = 'block';
   }

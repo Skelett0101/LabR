@@ -6,6 +6,7 @@ const authRoutes = require('./routes/authRoutes');
 const equipmentRoutes = require('./routes/equipmentRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const ventanillaRoutes = require('./routes/ventanillaRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
@@ -36,6 +37,11 @@ app.get('/encargado', (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'encargado.html'));
 });
 
+// Panel del módulo de Administrador (usuarios, inventario, categorías y reportes)
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'admin.html'));
+});
+
 app.get('/', (req, res) => {
     res.redirect('/login');
 });
@@ -53,6 +59,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/equipos', equipmentRoutes);
 app.use('/api/solicitudes', requestRoutes);
 app.use('/api/ventanilla', ventanillaRoutes);
+app.use('/api/admin', adminRoutes);
 
 // ---------- Manejo de rutas no encontradas ----------
 app.use((req, res) => {

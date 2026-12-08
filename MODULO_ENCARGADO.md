@@ -155,7 +155,7 @@ Pruebas cubiertas: login de los cuatro roles, `401` sin token y `403` para alumn
 | Alumno | ✅ Completado (`MODULO_ALUMNO.md`) |
 | Docente | ✅ Completado (`MODULO_DOCENTE.md`) |
 | **Encargado (ventanilla)** | ✅ Completado (este documento) |
-| Administrador | ⏳ Pendiente: CRUD de usuarios e inventario, reportes globales. |
+| Administrador | ✅ Completado (`MODULO_ADMIN.md`): CRUD de usuarios, inventario/categorías y reportes globales. |
 | Frontend React (FE-01/FE-02) | ⏳ Pendiente: consumir estos endpoints y retirar las cuentas demo del login en producción. |
 
 ### Notas para el módulo Administrador

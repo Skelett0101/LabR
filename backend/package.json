@@ -10,7 +10,8 @@
     "db:passwords": "node scripts/updateDemoPasswords.js",
     "test:alumno": "node scripts/testModuloAlumno.js",
     "test:docente": "node scripts/testModuloDocente.js",
-    "test:encargado": "node scripts/testModuloVentanilla.js"
+    "test:encargado": "node scripts/testModuloVentanilla.js",
+    "test:admin": "node scripts/testModuloAdmin.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

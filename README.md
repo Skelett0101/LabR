@@ -5,7 +5,7 @@ Cubre los cuatro actores del proyecto: **Alumno**, **Docente**, **Encargado de l
 
 - **Backend:** Node.js + Express (MVC) + MySQL 8 + JWT + bcryptjs.
 - **Vistas de prueba:** HTML/CSS/JS servidas por Express (`/login`, `/alumno`, `/docente`, `/encargado`).
-- **Pruebas:** scripts de integración en `backend/scripts/` (`npm run test:alumno`, `test:docente`, `test:encargado`).
+- **Pruebas:** scripts de integración en `backend/scripts/` (`npm run test:alumno`, `test:docente`, `test:encargado`, `test:admin`).
 - **Frontend React:** pendiente (`FE-01` / `FE-02` en `PLAN_DESARROLLO.md`).
 
 ## Estructura del repositorio
@@ -104,7 +104,7 @@ http://localhost:5000/login
 | `/alumno` | Catálogo y solicitudes del alumno | `ROLE_STUDENT` (admin también) |
 | `/docente` | Autorización de solicitudes y solicitudes de cátedra | `ROLE_TEACHER` (admin también) |
 | `/encargado` | Ventanilla: check-out / check-in, préstamos directos, daños | `ROLE_LAB_ASSISTANT` / `ROLE_ADMIN` |
-| `/admin` | Usuarios, inventario, categorías y reportes globales | `ROLE_ADMIN` *(en construcción)* |
+| `/admin` | Usuarios, inventario, categorías y reportes globales | `ROLE_ADMIN` |
 
 Los paneles guardan el JWT en `localStorage` (`labcontrol_token`, `labcontrol_usuario`) y bloquean el acceso cuando el rol no corresponde.
 
@@ -127,7 +127,7 @@ Detalle completo en [`crenidcles.md`](crenidcles.md). Las contraseñas están ci
 | Catálogo | `/api/equipos` | `GET /`, `GET /categorias`, `GET /:id` |
 | Solicitudes | `/api/solicitudes` | Crear, listar, detalle, autorizar/rechazar, cancelar |
 | Ventanilla | `/api/ventanilla` | `pendientes`, `activos`, `movimientos`, `prestamos-directos`, `:id/checkout`, `:id/checkin` |
-| Administración | `/api/admin` | Usuarios, inventario, categorías y reportes *(en construcción)* |
+| Administración | `/api/admin` | Usuarios, inventario, categorías y reportes |
 | Salud | `/api/health` | Verificación del servicio |
 
 Todas las rutas (excepto `/api/auth/login` y `/api/health`) exigen `Authorization: Bearer <token>`.
@@ -141,6 +141,7 @@ cd backend
 npm run test:alumno      # catálogo y solicitudes del alumno
 npm run test:docente     # autorización y solicitudes de cátedra
 npm run test:encargado   # ventanilla: check-out, check-in, daños y préstamos directos
+npm run test:admin       # usuarios, inventario, categorías y reportes del administrador
 ```
 
 Cada suite imprime `[OK]` / `[FALLO]` por caso y termina con `=== Resultado: N aprobadas, M fallidas ===`. Los datos creados se eliminan al final y el inventario se restaura.
@@ -155,15 +156,17 @@ Cada suite imprime `[OK]` / `[FALLO]` por caso y termina con `=== Resultado: N a
 | Alumno | ✅ Completado | `MODULO_ALUMNO.md` |
 | Docente | ✅ Completado | `MODULO_DOCENTE.md` |
 | Encargado (ventanilla) | ✅ Completado | `MODULO_ENCARGADO.md` |
-| **Administrador** | 🚧 En progreso (modelos y validaciones base listos) | `ESTADO_MODULO_ADMIN.md` |
+| **Administrador** | ✅ Completado | `MODULO_ADMIN.md` |
 | Frontend React | ⏳ Pendiente | `PLAN_DESARROLLO.md` |
 
 ### Avance del módulo Administrador
 
-- **Hecho:** columna `usuarios.activo` + migración, login que bloquea usuarios inactivos, `UsuarioModel` con CRUD completo, `EquipoModel` con inventario y CRUD de categorías, búsqueda de prestatarios solo activos.
-- **Falta:** `ReporteModel`, controladores (`adminUsuariosController`, `adminInventarioController`, `reporteController`), rutas `adminRoutes.js`, montaje en `app.js`, vista `/admin`, pruebas `test:admin` y `MODULO_ADMIN.md`.
+- **Completado:** CRUD de usuarios (alta, edición, contraseña, baja lógica y física), CRUD de inventario y
+  categorías, reparación/baja de equipos y reportes globales. Endpoints en `/api/admin`, panel `/admin` y
+  suite `npm run test:admin` (51 pruebas). Protege al último administrador activo y bloquea el auto-bloqueo.
 
-El detalle de cada tarea, el contrato de endpoints y las decisiones de diseño están en [`ESTADO_MODULO_ADMIN.md`](ESTADO_MODULO_ADMIN.md).
+El detalle de endpoints, reglas de negocio y pruebas está en [`MODULO_ADMIN.md`](MODULO_ADMIN.md); el
+seguimiento histórico del desarrollo quedó en [`ESTADO_MODULO_ADMIN.md`](ESTADO_MODULO_ADMIN.md).
 
 ## Publicar el proyecto en GitHub y compartirlo
 

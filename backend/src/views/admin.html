@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LabControl | Panel de Administrador</title>
+<style>
+  :root { --azul:#1d4ed8; --azul-osc:#1e3a8a; --gris:#64748b; --borde:#e2e8f0;
+          --fondo:#f1f5f9; --verde:#16a34a; --ambar:#d97706; --rojo:#dc2626; --violeta:#7c3aed; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', system-ui, sans-serif; }
+  body { background:var(--fondo); color:#0f172a; min-height:100vh; }
+
+  .topbar { background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; padding:14px 28px;
+            display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .brand { font-size:20px; font-weight:700; letter-spacing:.3px; }
+  .brand span { color:#93c5fd; }
+  .rol-badge { background:rgba(255,255,255,.18); border-radius:999px; padding:3px 10px; font-size:11px;
+               font-weight:600; margin-left:8px; vertical-align:middle; }
+  .usuario { display:flex; align-items:center; gap:14px; }
+  .usuario strong { display:block; font-size:14px; }
+  .usuario small { color:#c7d7fe; font-size:12px; }
+
+  .contenedor { max-width:1120px; margin:0 auto; padding:24px 20px 60px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+  .stat { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px 18px; }
+  .stat span { font-size:26px; font-weight:700; color:var(--azul-osc); }
+  .stat p { font-size:12px; color:var(--gris); margin-top:2px; }
+  .stat.alerta span { color:var(--rojo); }
+
+  .tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab { background:#fff; border:1px solid var(--borde); border-radius:999px; padding:9px 18px;
+         font-size:13px; font-weight:600; color:#334155; cursor:pointer; transition:.2s; }
+  .tab:hover { border-color:#c7d2fe; color:var(--azul-osc); }
+  .tab.activo { background:var(--azul); border-color:var(--azul); color:#fff; }
+
+  .mensaje { display:none; margin-bottom:16px; padding:11px 14px; border-radius:9px; font-size:13px; }
+  .mensaje.ok { display:block; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; }
+  .mensaje.error { display:block; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .mensaje.info { display:block; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+
+  .panel { display:none; }
+  .panel.activo { display:block; }
+
+  .cabecera-panel { display:flex; justify-content:space-between; align-items:center;
+                    margin-bottom:14px; gap:12px; flex-wrap:wrap; }
+  .cabecera-panel h2 { font-size:16px; }
+  .nota { font-size:12px; color:var(--gris); background:#fff; border:1px dashed var(--borde);
+          border-radius:9px; padding:10px 12px; margin-bottom:14px; line-height:1.5; }
+
+  .filtros-inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .filtros-inline select, .filtros-inline input {
+    padding:9px 12px; border:1px solid var(--borde); border-radius:9px;
+    font-size:13px; background:#fff; outline:none; min-width:140px; }
+  .filtros-inline select:focus, .filtros-inline input:focus {
+    border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+</style>
+<style>
+  button { font-family:inherit; }
+  .btn { padding:10px 16px; border:none; border-radius:9px; background:var(--azul); color:#fff;
+         font-size:13px; font-weight:600; cursor:pointer; transition:.2s; }
+  .btn:hover { background:var(--azul-osc); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-secundario { padding:9px 14px; border:1px solid var(--borde); border-radius:9px; background:#fff;
+                    color:#334155; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn-secundario:hover { border-color:#c7d2fe; color:var(--azul-osc); }
+  .btn-exito { background:var(--verde); }
+  .btn-exito:hover { background:#15803d; }
+  .btn-peligro { background:#ef4444; }
+  .btn-peligro:hover { background:#dc2626; }
+  .btn-mini { padding:6px 10px; font-size:12px; border-radius:7px; }
+
+  .campo { margin-top:10px; }
+  .campo label { display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:5px; }
+  .campo input, .campo select, .campo textarea { width:100%; padding:9px 11px; border:1px solid var(--borde);
+    border-radius:9px; font-size:13px; outline:none; background:#fff; font-family:inherit; }
+  .campo input:focus, .campo select:focus, .campo textarea:focus {
+    border-color:var(--azul); box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+  .campo textarea { resize:vertical; }
+  .grid-form { display:grid; grid-template-columns:repeat(2,1fr); gap:0 14px; }
+  .acciones-form { display:flex; gap:10px; margin-top:16px; }
+
+  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:18px;
+             margin-bottom:18px; }
+  .tarjeta h2 { font-size:15px; margin-bottom:4px; color:#0f172a; }
+  .tarjeta .subtitulo { font-size:12px; color:var(--gris); margin-bottom:10px; }
+
+  .lista-admin { display:flex; flex-direction:column; gap:10px; }
+  .fila-admin { background:#fff; border:1px solid var(--borde); border-left:4px solid var(--azul);
+                border-radius:11px; padding:13px 15px; display:grid;
+                grid-template-columns:1fr auto; gap:10px; align-items:start; }
+  .fila-admin.inactiva { border-left-color:#94a3b8; opacity:.85; }
+  .fila-admin.atencion { border-left-color:var(--ambar); }
+  .fila-admin h3 { font-size:14px; margin-bottom:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fila-admin .detalle { font-size:12px; color:var(--gris); line-height:1.6; }
+  .fila-admin .detalle strong { color:#334155; }
+  .fila-admin .acciones { display:flex; flex-direction:column; gap:7px; align-items:stretch; min-width:150px; }
+  .fila-admin .acciones .btn, .fila-admin .acciones .btn-secundario,
+  .fila-admin .acciones .btn-peligro { width:100%; text-align:center; }
+  .fila-admin .fila-estado { display:flex; gap:6px; align-items:center; margin-top:8px; }
+  .fila-admin .fila-estado select { padding:6px 9px; border:1px solid var(--borde); border-radius:7px;
+                                    font-size:12px; background:#fff; }
+
+  .chip { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .rol-student { background:#e0e7ff; color:#3730a3; }
+  .rol-teacher { background:#ede9fe; color:#5b21b6; }
+  .rol-assistant { background:#cffafe; color:#155e75; }
+  .rol-admin { background:#fee2e2; color:#991b1b; }
+  .chip-activo { background:#dcfce7; color:#166534; }
+  .chip-inactivo { background:#f1f5f9; color:#475569; }
+  .estado-disponible { background:#dcfce7; color:#166534; }
+  .estado-prestado { background:#fef3c7; color:#92400e; }
+  .estado-danado { background:#fee2e2; color:#991b1b; }
+  .estado-mantenimiento { background:#f1f5f9; color:#475569; }
+  .estado-extraviado { background:#fde68a; color:#92400e; }
+
+  table.tabla-reporte { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--borde);
+                        border-radius:12px; overflow:hidden; font-size:13px; }
+  table.tabla-reporte th, table.tabla-reporte td { padding:10px 12px; text-align:left;
+                        border-bottom:1px solid var(--borde); }
+  table.tabla-reporte th { background:#f8fafc; font-size:12px; color:var(--gris); text-transform:uppercase;
+                        letter-spacing:.4px; }
+  table.tabla-reporte tr:last-child td { border-bottom:none; }
+  table.tabla-reporte td.num, table.tabla-reporte th.num { text-align:right; }
+
+  .vacio { font-size:12px; color:var(--gris); line-height:1.5; padding:8px 2px; }
+  .bloqueo { max-width:520px; margin:80px auto; background:#fff; border:1px solid var(--borde);
+             border-radius:14px; padding:32px; text-align:center; }
+  .bloqueo h1 { font-size:18px; margin-bottom:10px; }
+  .bloqueo p { font-size:13px; color:var(--gris); margin-bottom:18px; }
+
+  @media (max-width:820px) {
+    .stats { grid-template-columns:repeat(2,1fr); }
+    .grid-form { grid-template-columns:1fr; }
+    .fila-admin { grid-template-columns:1fr; }
+    .fila-admin .acciones { flex-direction:row; flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Lab<span>Control</span><span class="rol-badge">Módulo Administrador</span></div>
+  <div class="usuario">
+    <div>
+      <strong id="nombreUsuario">—</strong>
+      <small id="emailUsuario">—</small>
+    </div>
+    <button id="btnSalir" class="btn-secundario">Cerrar sesión</button>
+  </div>
+</header>
+
+<main class="contenedor" id="contenido">
+  <section class="stats">
+    <div class="stat"><span id="statUsuarios">0</span><p>Usuarios registrados</p></div>
+    <div class="stat"><span id="statEquipos">0</span><p>Equipos en inventario</p></div>
+    <div class="stat"><span id="statSolicitudes">0</span><p>Solicitudes totales</p></div>
+    <div class="stat alerta" id="statIncidenciasCaja"><span id="statIncidencias">0</span><p>Incidencias registradas</p></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab activo" data-tab="usuarios">Usuarios</button>
+    <button class="tab" data-tab="inventario">Inventario</button>
+    <button class="tab" data-tab="categorias">Categorías</button>
+    <button class="tab" data-tab="reportes">Reportes</button>
+  </nav>
+
+  <div id="mensaje" class="mensaje"></div>
+
+  <!-- ============ USUARIOS ============ -->
+  <section id="panel-usuarios" class="panel activo">
+    <div class="cabecera-panel">
+      <h2>Gestión de usuarios</h2>
+      <div class="filtros-inline">
+        <input id="filtroBuscarUsuario" type="search" placeholder="Buscar nombre o correo…" />
+        <select id="filtroRolUsuario">
+          <option value="">Todos los roles</option>
+          <option value="ROLE_STUDENT">Alumno</option>
+          <option value="ROLE_TEACHER">Docente</option>
+          <option value="ROLE_LAB_ASSISTANT">Encargado</option>
+          <option value="ROLE_ADMIN">Administrador</option>
+        </select>
+        <select id="filtroActivoUsuario">
+          <option value="">Todos</option>
+          <option value="1">Activos</option>
+          <option value="0">Inactivos</option>
+        </select>
+        <button id="btnRecargarUsuarios" class="btn-secundario" type="button">Actualizar</button>
+        <button id="btnNuevoUsuario" class="btn" type="button">Nuevo usuario</button>
+      </div>
+    </div>
+    <p class="nota">El administrador crea y administra las cuentas. La <strong>baja lógica</strong> (desactivar) impide el
+      acceso sin borrar el historial; la <strong>eliminación física</strong> solo se permite si el usuario no tiene
+      préstamos registrados. El sistema protege al último administrador activo.</p>
+
+    <form id="formUsuario" class="tarjeta" style="display:none">
+      <h2 id="tituloFormUsuario">Nuevo usuario</h2>
+      <p class="subtitulo" id="subtituloFormUsuario">Complete los datos de la nueva cuenta.</p>
+      <input type="hidden" id="usuarioEditId" />
+      <div class="grid-form">
+        <div class="campo"><label for="uNombre">Nombre completo</label>
+          <input id="uNombre" type="text" maxlength="120" placeholder="Ej.: Ana Torres" /></div>
+        <div class="campo"><label for="uEmail">Correo electrónico</label>
+          <input id="uEmail" type="email" maxlength="150" placeholder="usuario@labcontrol.com" /></div>
+        <div class="campo"><label for="uRol">Rol</label>
+          <select id="uRol">
+            <option value="ROLE_STUDENT">Alumno</option>
+            <option value="ROLE_TEACHER">Docente</option>
+            <option value="ROLE_LAB_ASSISTANT">Encargado de laboratorio</option>
+            <option value="ROLE_ADMIN">Administrador</option>
+          </select></div>
+        <div class="campo" id="campoPassword"><label for="uPassword">Contraseña</label>
+          <input id="uPassword" type="password" placeholder="Mínimo 8 caracteres" /></div>
+      </div>
+      <div class="acciones-form">
+        <button class="btn" type="submit" id="btnGuardarUsuario">Guardar</button>
+        <button class="btn-secundario" type="button" id="btnCancelarUsuario">Cancelar</button>
+      </div>
+    </form>
+
+    <form id="formPassword" class="tarjeta" style="display:none">
+      <h2>Cambiar contraseña</h2>
+      <p class="subtitulo" id="passwordUsuarioNombre"></p>
+      <input type="hidden" id="passwordUsuarioId" />
+      <div class="campo"><label for="pPassword">Nueva contraseña</label>
+        <input id="pPassword" type="password" placeholder="Mínimo 8 caracteres" /></div>
+      <div class="acciones-form">
+        <button class="btn" type="submit">Actualizar contraseña</button>
+        <button class="btn-secundario" type="button" id="btnCancelarPassword">Cancelar</button>
+      </div>
+    </form>
+
+    <div id="listaUsuarios" class="lista-admin"></div>
+  </section>
+
+  <!-- ============ INVENTARIO ============ -->
+  <section id="panel-inventario" class="panel">
+    <div class="cabecera-panel">
+      <h2>Inventario de equipos</h2>
+      <div class="filtros-inline">
+        <input id="filtroBuscarEquipo" type="search" placeholder="Buscar código, nombre o ubicación…" />
+        <select id="filtroEstadoEquipo">
+          <option value="">Todos los estados</option>
+          <option value="Disponible">Disponible</option>
+          <option value="Prestado">Prestado</option>
+          <option value="Dañado">Dañado</option>
+          <option value="Mantenimiento">Mantenimiento</option>
+          <option value="Extraviado">Extraviado</option>
+        </select>
+        <select id="filtroCategoriaEquipo"><option value="">Todas las categorías</option></select>
+        <button id="btnRecargarEquipos" class="btn-secundario" type="button">Actualizar</button>
+        <button id="btnNuevoEquipo" class="btn" type="button">Nuevo equipo</button>
+      </div>
+    </div>
+    <p class="nota">El estado <em>Prestado</em> lo controla la ventanilla. El administrador puede marcar equipos como
+      <em>Disponible</em>, <em>Dañado</em>, <em>Mantenimiento</em> o <em>Extraviado</em>. La eliminación física solo se
+      permite si el equipo nunca ha estado en una solicitud.</p>
+
+    <form id="formEquipo" class="tarjeta" style="display:none">
+      <h2 id="tituloFormEquipo">Nuevo equipo</h2>
+      <input type="hidden" id="equipoEditId" />
+      <div class="grid-form">
+        <div class="campo"><label for="eCodigo">Código de inventario</label>
+          <input id="eCodigo" type="text" maxlength="50" placeholder="Ej.: LAP-010" /></div>
+        <div class="campo"><label for="eNombre">Nombre del equipo</label>
+          <input id="eNombre" type="text" maxlength="100" placeholder="Ej.: Laptop HP ProBook" /></div>
+        <div class="campo"><label for="eCategoria">Categoría</label>
+          <select id="eCategoria"><option value="">Sin categoría</option></select></div>
+        <div class="campo"><label for="eEstado">Estado</label>
+          <select id="eEstado">
+            <option value="Disponible">Disponible</option>
+            <option value="Dañado">Dañado</option>
+            <option value="Mantenimiento">Mantenimiento</option>
+            <option value="Extraviado">Extraviado</option>
+          </select></div>
+        <div class="campo"><label for="eUbicacion">Ubicación</label>
+          <input id="eUbicacion" type="text" maxlength="100" placeholder="Ej.: Laboratorio A - Estante 2" /></div>
+      </div>
+      <div class="acciones-form">
+        <button class="btn" type="submit" id="btnGuardarEquipo">Guardar</button>
+        <button class="btn-secundario" type="button" id="btnCancelarEquipo">Cancelar</button>
+      </div>
+    </form>
+
+    <div id="listaEquipos" class="lista-admin"></div>
+  </section>
+
+  <!-- ============ CATEGORÍAS ============ -->
+  <section id="panel-categorias" class="panel">
+    <div class="cabecera-panel">
+      <h2>Categorías de equipos</h2>
+      <div class="filtros-inline">
+        <button id="btnRecargarCategorias" class="btn-secundario" type="button">Actualizar</button>
+        <button id="btnNuevaCategoria" class="btn" type="button">Nueva categoría</button>
+      </div>
+    </div>
+    <p class="nota">Agrupe los equipos por categoría. No es posible eliminar una categoría que aún tenga equipos asignados.</p>
+
+    <form id="formCategoria" class="tarjeta" style="display:none">
+      <h2 id="tituloFormCategoria">Nueva categoría</h2>
+      <input type="hidden" id="categoriaEditId" />
+      <div class="campo"><label for="cNombre">Nombre</label>
+        <input id="cNombre" type="text" maxlength="50" placeholder="Ej.: Proyectores" /></div>
+      <div class="campo"><label for="cDescripcion">Descripción (opcional)</label>
+        <textarea id="cDescripcion" rows="2" placeholder="Descripción breve de la categoría"></textarea></div>
+      <div class="acciones-form">
+        <button class="btn" type="submit" id="btnGuardarCategoria">Guardar</button>
+        <button class="btn-secundario" type="button" id="btnCancelarCategoria">Cancelar</button>
+      </div>
+    </form>
+
+    <div id="listaCategorias" class="lista-admin"></div>
+  </section>
+
+  <!-- ============ REPORTES ============ -->
+  <section id="panel-reportes" class="panel">
+    <div class="cabecera-panel">
+      <h2>Reportes e indicadores</h2>
+      <button id="btnRecargarReportes" class="btn-secundario" type="button">Actualizar</button>
+    </div>
+    <p class="nota">Resumen de la operación del sistema. Las cifras se calculan en tiempo real a partir de usuarios,
+      inventario, solicitudes y movimientos de ventanilla.</p>
+
+    <div class="stats" style="margin-bottom:18px">
+      <div class="stat"><span id="repUsuariosActivos">0</span><p>Usuarios activos</p></div>
+      <div class="stat"><span id="repEquiposDisponibles">0</span><p>Equipos disponibles</p></div>
+      <div class="stat"><span id="repEntregas">0</span><p>Entregas (histórico)</p></div>
+      <div class="stat alerta" id="repIncidenciasCaja"><span id="repIncidencias">0</span><p>Devoluciones con daños</p></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Equipos más prestados</h2>
+      <p class="subtitulo">Equipos con más solicitudes entregadas (histórico).</p>
+      <div id="tablaTopEquipos"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Devoluciones con incidencias</h2>
+      <p class="subtitulo">Últimas devoluciones con daños o que requieren mantenimiento.</p>
+      <div id="tablaDanos"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Usuarios con más préstamos</h2>
+      <p class="subtitulo">Ranking de alumnos y docentes por actividad de préstamo.</p>
+      <div id="tablaRankingUsuarios"></div>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  const token = localStorage.getItem('labcontrol_token');
+  const usuario = JSON.parse(localStorage.getItem('labcontrol_usuario') || 'null');
+
+  // ---------- Control de acceso ----------
+  if (!token || !usuario) {
+    window.location.href = '/login';
+    return;
+  }
+
+  if (usuario.rol !== 'ROLE_ADMIN') {
+    document.body.innerHTML =
+      '<div class="bloqueo">' +
+        '<h1>Acceso restringido</h1>' +
+        '<p>Este panel es exclusivo del rol <strong>Administrador</strong>.<br>Su rol actual es <strong>' +
+          usuario.rol + '</strong>.</p>' +
+        '<a class="btn" href="/login" style="display:inline-block;text-decoration:none">Volver al inicio de sesión</a>' +
+      '</div>';
+    return;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const estado = { usuarios: [], equipos: [], categorias: [] };
+
+  $('nombreUsuario').textContent = usuario.nombre;
+  $('emailUsuario').textContent = usuario.email;
+
+  $('btnSalir').addEventListener('click', () => {
+    localStorage.removeItem('labcontrol_token');
+    localStorage.removeItem('labcontrol_usuario');
+    window.location.href = '/login';
+  });
+
+  // ---------- Utilidades ----------
+  async function api(ruta, opciones = {}) {
+    const respuesta = await fetch('/api/admin' + ruta, Object.assign({}, opciones, {
+      headers: Object.assign(
+        { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        opciones.headers || {}
+      )
+    }));
+
+    let datos = null;
+    try { datos = await respuesta.json(); } catch (e) { datos = null; }
+
+    if (!respuesta.ok) {
+      const error = new Error((datos && datos.error) || 'Error de comunicación con el servidor');
+      error.status = respuesta.status;
+      error.datos = datos;
+      throw error;
+    }
+    return datos;
+  }
+
+  let temporizador = null;
+  function mostrarMensaje(texto, tipo) {
+    const caja = $('mensaje');
+    caja.textContent = texto;
+    caja.className = 'mensaje ' + (tipo || 'ok');
+    clearTimeout(temporizador);
+    if (tipo !== 'error') {
+      temporizador = setTimeout(() => { caja.className = 'mensaje'; }, 6000);
+    }
+  }
+  function limpiarMensaje() { $('mensaje').className = 'mensaje'; }
+
+  function esc(valor) {
+    return String(valor === null || valor === undefined ? '' : valor)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatearFecha(valor) {
+    if (!valor) return '—';
+    const fecha = new Date(valor);
+    if (Number.isNaN(fecha.getTime())) return String(valor);
+    return fecha.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function nombreRol(rol) {
+    const nombres = {
+      ROLE_STUDENT: 'Alumno', ROLE_TEACHER: 'Docente',
+      ROLE_LAB_ASSISTANT: 'Encargado', ROLE_ADMIN: 'Administrador'
+    };
+    return nombres[rol] || rol;
+  }
+
+  function chipRol(rol) {
+    const clases = {
+      ROLE_STUDENT: 'rol-student', ROLE_TEACHER: 'rol-teacher',
+      ROLE_LAB_ASSISTANT: 'rol-assistant', ROLE_ADMIN: 'rol-admin'
+    };
+    return '<span class="chip ' + (clases[rol] || 'rol-student') + '">' + esc(nombreRol(rol)) + '</span>';
+  }
+
+  function chipEstadoEquipo(estadoEquipo) {
+    const clases = {
+      'Disponible': 'estado-disponible', 'Prestado': 'estado-prestado',
+      'Dañado': 'estado-danado', 'Mantenimiento': 'estado-mantenimiento',
+      'Extraviado': 'estado-extraviado'
+    };
+    return '<span class="chip ' + (clases[estadoEquipo] || 'chip-inactivo') + '">' + esc(estadoEquipo) + '</span>';
+  }
+
+  // ---------- Pestañas ----------
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('activo'));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('activo'));
+      tab.classList.add('activo');
+      $('panel-' + tab.dataset.tab).classList.add('activo');
+      limpiarMensaje();
+    });
+  });
+
+  // =================== USUARIOS ===================
+  function parametrosUsuario() {
+    const params = new URLSearchParams();
+    const buscar = $('filtroBuscarUsuario').value.trim();
+    const rol = $('filtroRolUsuario').value;
+    const activo = $('filtroActivoUsuario').value;
+    if (buscar) params.set('buscar', buscar);
+    if (rol) params.set('rol', rol);
+    if (activo !== '') params.set('activo', activo);
+    const texto = params.toString();
+    return texto ? '?' + texto : '';
+  }
+
+  async function cargarUsuarios() {
+    $('listaUsuarios').innerHTML = '<p class="vacio">Cargando usuarios…</p>';
+    try {
+      const datos = await api('/usuarios' + parametrosUsuario());
+      estado.usuarios = datos.usuarios || [];
+      renderUsuarios();
+    } catch (error) {
+      $('listaUsuarios').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  function renderUsuarios() {
+    const contenedor = $('listaUsuarios');
+    if (estado.usuarios.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">No hay usuarios que coincidan con el filtro.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.usuarios.map((u) => {
+      const chipEstado = u.activo
+        ? '<span class="chip chip-activo">Activo</span>'
+        : '<span class="chip chip-inactivo">Inactivo</span>';
+
+      return '' +
+        '<article class="fila-admin' + (u.activo ? '' : ' inactiva') + '">' +
+          '<div>' +
+            '<h3>' + esc(u.nombre) + ' ' + chipRol(u.rol) + ' ' + chipEstado + '</h3>' +
+            '<p class="detalle">' +
+              '<strong>Correo:</strong> ' + esc(u.email) + '<br>' +
+              '<strong>Solicitudes registradas:</strong> ' + esc(u.total_solicitudes || 0) +
+              ' · <strong>Alta:</strong> ' + formatearFecha(u.creado_en) +
+            '</p>' +
+          '</div>' +
+          '<div class="acciones">' +
+            '<button class="btn-secundario btn-mini" data-editar="' + u.id + '">Editar datos</button>' +
+            '<button class="btn-secundario btn-mini" data-password="' + u.id + '">Cambiar contraseña</button>' +
+            '<button class="' + (u.activo ? 'btn-peligro' : 'btn-exito') + ' btn-mini" ' +
+              'data-estado="' + u.id + '" data-nuevo="' + (u.activo ? 0 : 1) + '">' +
+              (u.activo ? 'Desactivar' : 'Activar') + '</button>' +
+            '<button class="btn-peligro btn-mini" data-eliminar="' + u.id + '">Eliminar</button>' +
+          '</div>' +
+        '</article>';
+    }).join('');
+  }
+
+  function abrirFormUsuario(u) {
+    $('formPassword').style.display = 'none';
+    $('formUsuario').style.display = 'block';
+    $('usuarioEditId').value = u ? u.id : '';
+    $('tituloFormUsuario').textContent = u ? 'Editar usuario' : 'Nuevo usuario';
+    $('subtituloFormUsuario').textContent = u
+      ? 'Actualice los datos de la cuenta (la contraseña se cambia por separado).'
+      : 'Complete los datos de la nueva cuenta.';
+    $('uNombre').value = u ? u.nombre : '';
+    $('uEmail').value = u ? u.email : '';
+    $('uRol').value = u ? u.rol : 'ROLE_STUDENT';
+    $('uPassword').value = '';
+    $('campoPassword').style.display = u ? 'none' : 'block';
+    $('formUsuario').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('uNombre').focus();
+  }
+
+  function cerrarFormUsuario() {
+    $('formUsuario').style.display = 'none';
+    $('usuarioEditId').value = '';
+  }
+
+  $('formUsuario').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    const id = $('usuarioEditId').value;
+    const nombre = $('uNombre').value.trim();
+    const email = $('uEmail').value.trim();
+    const rol = $('uRol').value;
+    const password = $('uPassword').value;
+
+    if (nombre.length < 2) { mostrarMensaje('Ingrese el nombre completo del usuario.', 'error'); return; }
+    if (!email) { mostrarMensaje('Ingrese el correo electrónico.', 'error'); return; }
+    if (!id && password.length < 8) {
+      mostrarMensaje('La contraseña debe tener al menos 8 caracteres.', 'error');
+      return;
+    }
+
+    const boton = $('btnGuardarUsuario');
+    boton.disabled = true;
+    try {
+      let datos;
+      if (id) {
+        datos = await api('/usuarios/' + id, {
+          method: 'PUT',
+          body: JSON.stringify({ nombre, email, rol })
+        });
+      } else {
+        datos = await api('/usuarios', {
+          method: 'POST',
+          body: JSON.stringify({ nombre, email, rol, password })
+        });
+      }
+      mostrarMensaje(datos.mensaje, 'ok');
+      cerrarFormUsuario();
+      await Promise.all([cargarUsuarios(), cargarResumen()]);
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  function abrirFormPassword(u) {
+    $('formUsuario').style.display = 'none';
+    $('formPassword').style.display = 'block';
+    $('passwordUsuarioId').value = u.id;
+    $('passwordUsuarioNombre').textContent = 'Usuario: ' + u.nombre + ' (' + u.email + ')';
+    $('pPassword').value = '';
+    $('formPassword').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('pPassword').focus();
+  }
+
+  function cerrarFormPassword() {
+    $('formPassword').style.display = 'none';
+    $('passwordUsuarioId').value = '';
+    $('pPassword').value = '';
+  }
+
+  $('formPassword').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    const id = $('passwordUsuarioId').value;
+    const password = $('pPassword').value;
+    if (!id) return;
+    if (password.length < 8) {
+      mostrarMensaje('La contraseña debe tener al menos 8 caracteres.', 'error');
+      return;
+    }
+
+    try {
+      const datos = await api('/usuarios/' + id + '/password', {
+        method: 'PATCH',
+        body: JSON.stringify({ password })
+      });
+      mostrarMensaje(datos.mensaje, 'ok');
+      cerrarFormPassword();
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  });
+
+  $('listaUsuarios').addEventListener('click', async (evento) => {
+    const btnEditar = evento.target.closest('[data-editar]');
+    if (btnEditar) {
+      const u = estado.usuarios.find((x) => String(x.id) === btnEditar.dataset.editar);
+      if (u) abrirFormUsuario(u);
+      return;
+    }
+
+    const btnPassword = evento.target.closest('[data-password]');
+    if (btnPassword) {
+      const u = estado.usuarios.find((x) => String(x.id) === btnPassword.dataset.password);
+      if (u) abrirFormPassword(u);
+      return;
+    }
+
+    const btnEstado = evento.target.closest('[data-estado]');
+    if (btnEstado) {
+      const id = btnEstado.dataset.estado;
+      const nuevo = btnEstado.dataset.nuevo === '1';
+      const u = estado.usuarios.find((x) => String(x.id) === id);
+      const accion = nuevo ? 'activar' : 'desactivar';
+      if (!window.confirm('¿Desea ' + accion + ' a ' + (u ? u.nombre : 'este usuario') + '?')) return;
+      btnEstado.disabled = true;
+      try {
+        const datos = await api('/usuarios/' + id + '/estado', {
+          method: 'PATCH',
+          body: JSON.stringify({ activo: nuevo })
+        });
+        mostrarMensaje(datos.mensaje, 'ok');
+        await Promise.all([cargarUsuarios(), cargarResumen()]);
+      } catch (error) {
+        mostrarMensaje(error.message, 'error');
+        btnEstado.disabled = false;
+      }
+      return;
+    }
+
+    const btnEliminar = evento.target.closest('[data-eliminar]');
+    if (btnEliminar) {
+      const id = btnEliminar.dataset.eliminar;
+      const u = estado.usuarios.find((x) => String(x.id) === id);
+      if (!window.confirm('¿Eliminar definitivamente a ' + (u ? u.nombre : 'este usuario') +
+        '? Esta acción no se puede deshacer.')) return;
+      try {
+        const datos = await api('/usuarios/' + id, { method: 'DELETE' });
+        mostrarMensaje(datos.mensaje, 'ok');
+        await Promise.all([cargarUsuarios(), cargarResumen()]);
+      } catch (error) {
+        mostrarMensaje(error.message, 'error');
+      }
+    }
+  });
+
+  let buscarUsuariosTimer = null;
+  $('btnRecargarUsuarios').addEventListener('click', cargarUsuarios);
+  $('btnNuevoUsuario').addEventListener('click', () => abrirFormUsuario(null));
+  $('btnCancelarUsuario').addEventListener('click', cerrarFormUsuario);
+  $('btnCancelarPassword').addEventListener('click', cerrarFormPassword);
+  $('filtroBuscarUsuario').addEventListener('input', () => {
+    clearTimeout(buscarUsuariosTimer);
+    buscarUsuariosTimer = setTimeout(cargarUsuarios, 300);
+  });
+  $('filtroRolUsuario').addEventListener('change', cargarUsuarios);
+  $('filtroActivoUsuario').addEventListener('change', cargarUsuarios);
+
+  // =================== INVENTARIO ===================
+  async function cargarCategoriasCache() {
+    try {
+      const datos = await api('/categorias');
+      estado.categorias = datos.categorias || [];
+      poblarSelectCategorias();
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  }
+
+  function poblarSelectCategorias() {
+    const opcionesFiltro = ['<option value="">Todas las categorías</option>']
+      .concat(estado.categorias.map((c) =>
+        '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'));
+    $('filtroCategoriaEquipo').innerHTML = opcionesFiltro.join('');
+
+    const opcionesForm = ['<option value="">Sin categoría</option>']
+      .concat(estado.categorias.map((c) =>
+        '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'));
+    $('eCategoria').innerHTML = opcionesForm.join('');
+  }
+
+  function opcionesEstadoEquipo(actual) {
+    const estados = ['Disponible', 'Dañado', 'Mantenimiento', 'Extraviado'];
+    let html = '';
+    if (actual === 'Prestado') {
+      html += '<option value="Prestado" selected disabled>Prestado (ventanilla)</option>';
+    }
+    html += estados.map((e) =>
+      '<option value="' + e + '"' + (actual === e ? ' selected' : '') + '>' + e + '</option>'
+    ).join('');
+    return html;
+  }
+
+  async function cargarEquipos() {
+    $('listaEquipos').innerHTML = '<p class="vacio">Cargando inventario…</p>';
+    try {
+      const params = new URLSearchParams();
+      const buscar = $('filtroBuscarEquipo').value.trim();
+      const estadoFiltro = $('filtroEstadoEquipo').value;
+      const categoria = $('filtroCategoriaEquipo').value;
+      if (buscar) params.set('buscar', buscar);
+      if (estadoFiltro) params.set('estado', estadoFiltro);
+      if (categoria) params.set('categoria', categoria);
+      const texto = params.toString();
+
+      const datos = await api('/equipos' + (texto ? '?' + texto : ''));
+      estado.equipos = datos.equipos || [];
+      renderEquipos();
+    } catch (error) {
+      $('listaEquipos').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  function renderEquipos() {
+    const contenedor = $('listaEquipos');
+    if (estado.equipos.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">No hay equipos que coincidan con el filtro.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.equipos.map((eq) => {
+      return '' +
+        '<article class="fila-admin' + (eq.estado === 'Disponible' ? '' : ' atencion') + '">' +
+          '<div>' +
+            '<h3>' + esc(eq.nombre) + ' ' + chipEstadoEquipo(eq.estado) + '</h3>' +
+            '<p class="detalle">' +
+              '<strong>Código:</strong> ' + esc(eq.codigo_inventario) +
+              ' · <strong>Categoría:</strong> ' + esc(eq.categoria || 'Sin categoría') + '<br>' +
+              '<strong>Ubicación:</strong> ' + esc(eq.ubicacion || '—') +
+              ' · <strong>Préstamos:</strong> ' + esc(eq.total_prestamos || 0) +
+            '</p>' +
+            '<div class="fila-estado">' +
+              '<select data-select-estado="' + eq.id + '">' + opcionesEstadoEquipo(eq.estado) + '</select>' +
+              '<button class="btn-secundario btn-mini" data-aplicar-estado="' + eq.id + '">Aplicar estado</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="acciones">' +
+            '<button class="btn-secundario btn-mini" data-editar-equipo="' + eq.id + '">Editar</button>' +
+            '<button class="btn-peligro btn-mini" data-eliminar-equipo="' + eq.id + '">Eliminar</button>' +
+          '</div>' +
+        '</article>';
+    }).join('');
+  }
+
+  function abrirFormEquipo(eq) {
+    $('formEquipo').style.display = 'block';
+    $('equipoEditId').value = eq ? eq.id : '';
+    $('tituloFormEquipo').textContent = eq ? 'Editar equipo' : 'Nuevo equipo';
+    $('eCodigo').value = eq ? eq.codigo_inventario : '';
+    $('eNombre').value = eq ? eq.nombre : '';
+    $('eCategoria').value = eq && eq.categoria_id ? String(eq.categoria_id) : '';
+    $('eEstado').value = eq && eq.estado && eq.estado !== 'Prestado' ? eq.estado : 'Disponible';
+    $('eUbicacion').value = eq ? (eq.ubicacion || '') : '';
+    $('formEquipo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('eCodigo').focus();
+  }
+
+  function cerrarFormEquipo() {
+    $('formEquipo').style.display = 'none';
+    $('equipoEditId').value = '';
+  }
+
+  $('formEquipo').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    const id = $('equipoEditId').value;
+    const codigoInventario = $('eCodigo').value.trim();
+    const nombre = $('eNombre').value.trim();
+    const categoriaId = $('eCategoria').value || null;
+    const estadoEquipo = $('eEstado').value;
+    const ubicacion = $('eUbicacion').value.trim();
+
+    if (!codigoInventario) { mostrarMensaje('Ingrese el código de inventario.', 'error'); return; }
+    if (!nombre) { mostrarMensaje('Ingrese el nombre del equipo.', 'error'); return; }
+
+    const cuerpo = { codigoInventario, nombre, categoriaId, estado: estadoEquipo, ubicacion };
+    const boton = $('btnGuardarEquipo');
+    boton.disabled = true;
+    try {
+      let datos;
+      if (id) datos = await api('/equipos/' + id, { method: 'PUT', body: JSON.stringify(cuerpo) });
+      else datos = await api('/equipos', { method: 'POST', body: JSON.stringify(cuerpo) });
+      mostrarMensaje(datos.mensaje, 'ok');
+      cerrarFormEquipo();
+      await Promise.all([cargarEquipos(), cargarResumen()]);
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  $('listaEquipos').addEventListener('click', async (evento) => {
+    const btnEditar = evento.target.closest('[data-editar-equipo]');
+    if (btnEditar) {
+      const eq = estado.equipos.find((x) => String(x.id) === btnEditar.dataset.editarEquipo);
+      if (eq) abrirFormEquipo(eq);
+      return;
+    }
+
+    const btnAplicar = evento.target.closest('[data-aplicar-estado]');
+    if (btnAplicar) {
+      const id = btnAplicar.dataset.aplicarEstado;
+      const selector = document.querySelector('[data-select-estado="' + id + '"]');
+      const nuevoEstado = selector ? selector.value : '';
+      if (!nuevoEstado || nuevoEstado === 'Prestado') {
+        mostrarMensaje('Seleccione un estado válido (Prestado lo controla la ventanilla).', 'error');
+        return;
+      }
+      btnAplicar.disabled = true;
+      try {
+        const datos = await api('/equipos/' + id + '/estado', {
+          method: 'PATCH',
+          body: JSON.stringify({ estado: nuevoEstado })
+        });
+        mostrarMensaje(datos.mensaje, 'ok');
+        await Promise.all([cargarEquipos(), cargarResumen()]);
+      } catch (error) {
+        mostrarMensaje(error.message, 'error');
+        btnAplicar.disabled = false;
+      }
+      return;
+    }
+
+    const btnEliminar = evento.target.closest('[data-eliminar-equipo]');
+    if (btnEliminar) {
+      const id = btnEliminar.dataset.eliminarEquipo;
+      const eq = estado.equipos.find((x) => String(x.id) === id);
+      if (!window.confirm('¿Eliminar el equipo "' + (eq ? eq.nombre : id) +
+        '"? Solo es posible si no tiene historial de préstamos.')) return;
+      try {
+        const datos = await api('/equipos/' + id, { method: 'DELETE' });
+        mostrarMensaje(datos.mensaje, 'ok');
+        await Promise.all([cargarEquipos(), cargarResumen()]);
+      } catch (error) {
+        mostrarMensaje(error.message, 'error');
+      }
+    }
+  });
+
+  let buscarEquiposTimer = null;
+  $('btnRecargarEquipos').addEventListener('click', cargarEquipos);
+  $('btnNuevoEquipo').addEventListener('click', () => abrirFormEquipo(null));
+  $('btnCancelarEquipo').addEventListener('click', cerrarFormEquipo);
+  $('filtroBuscarEquipo').addEventListener('input', () => {
+    clearTimeout(buscarEquiposTimer);
+    buscarEquiposTimer = setTimeout(cargarEquipos, 300);
+  });
+  $('filtroEstadoEquipo').addEventListener('change', cargarEquipos);
+  $('filtroCategoriaEquipo').addEventListener('change', cargarEquipos);
+
+  // =================== CATEGORÍAS ===================
+  async function cargarCategorias() {
+    $('listaCategorias').innerHTML = '<p class="vacio">Cargando categorías…</p>';
+    try {
+      const datos = await api('/categorias');
+      estado.categorias = datos.categorias || [];
+      poblarSelectCategorias();
+      renderCategorias();
+    } catch (error) {
+      $('listaCategorias').innerHTML = '<p class="vacio">' + esc(error.message) + '</p>';
+    }
+  }
+
+  function renderCategorias() {
+    const contenedor = $('listaCategorias');
+    if (estado.categorias.length === 0) {
+      contenedor.innerHTML = '<p class="vacio">Todavía no hay categorías registradas.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = estado.categorias.map((c) => (
+      '<article class="fila-admin">' +
+        '<div>' +
+          '<h3>' + esc(c.nombre) + '</h3>' +
+          '<p class="detalle">' +
+            '<strong>Equipos:</strong> ' + esc(c.total_equipos || 0) +
+            (c.descripcion ? '<br>' + esc(c.descripcion) : '') +
+          '</p>' +
+        '</div>' +
+        '<div class="acciones">' +
+          '<button class="btn-secundario btn-mini" data-editar-categoria="' + c.id + '">Editar</button>' +
+          '<button class="btn-peligro btn-mini" data-eliminar-categoria="' + c.id + '">Eliminar</button>' +
+        '</div>' +
+      '</article>'
+    )).join('');
+  }
+
+  function abrirFormCategoria(c) {
+    $('formCategoria').style.display = 'block';
+    $('categoriaEditId').value = c ? c.id : '';
+    $('tituloFormCategoria').textContent = c ? 'Editar categoría' : 'Nueva categoría';
+    $('cNombre').value = c ? c.nombre : '';
+    $('cDescripcion').value = c ? (c.descripcion || '') : '';
+    $('formCategoria').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('cNombre').focus();
+  }
+
+  function cerrarFormCategoria() {
+    $('formCategoria').style.display = 'none';
+    $('categoriaEditId').value = '';
+  }
+
+  $('formCategoria').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    const id = $('categoriaEditId').value;
+    const nombre = $('cNombre').value.trim();
+    const descripcion = $('cDescripcion').value.trim();
+    if (!nombre) { mostrarMensaje('Ingrese el nombre de la categoría.', 'error'); return; }
+
+    const boton = $('btnGuardarCategoria');
+    boton.disabled = true;
+    try {
+      let datos;
+      if (id) {
+        datos = await api('/categorias/' + id, { method: 'PUT', body: JSON.stringify({ nombre, descripcion }) });
+      } else {
+        datos = await api('/categorias', { method: 'POST', body: JSON.stringify({ nombre, descripcion }) });
+      }
+      mostrarMensaje(datos.mensaje, 'ok');
+      cerrarFormCategoria();
+      await Promise.all([cargarCategorias(), cargarEquipos(), cargarResumen()]);
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  $('listaCategorias').addEventListener('click', async (evento) => {
+    const btnEditar = evento.target.closest('[data-editar-categoria]');
+    if (btnEditar) {
+      const c = estado.categorias.find((x) => String(x.id) === btnEditar.dataset.editarCategoria);
+      if (c) abrirFormCategoria(c);
+      return;
+    }
+
+    const btnEliminar = evento.target.closest('[data-eliminar-categoria]');
+    if (btnEliminar) {
+      const id = btnEliminar.dataset.eliminarCategoria;
+      const c = estado.categorias.find((x) => String(x.id) === id);
+      if (!window.confirm('¿Eliminar la categoría "' + (c ? c.nombre : id) +
+        '"? Solo es posible si no tiene equipos asignados.')) return;
+      try {
+        const datos = await api('/categorias/' + id, { method: 'DELETE' });
+        mostrarMensaje(datos.mensaje, 'ok');
+        await Promise.all([cargarCategorias(), cargarEquipos(), cargarResumen()]);
+      } catch (error) {
+        mostrarMensaje(error.message, 'error');
+      }
+    }
+  });
+
+  $('btnRecargarCategorias').addEventListener('click', cargarCategorias);
+  $('btnNuevaCategoria').addEventListener('click', () => abrirFormCategoria(null));
+  $('btnCancelarCategoria').addEventListener('click', cerrarFormCategoria);
+
+  // =================== REPORTES ===================
+  async function cargarResumen() {
+    try {
+      const datos = await api('/reportes/resumen');
+      const r = datos.resumen;
+      $('statUsuarios').textContent = r.usuarios.total;
+      $('statEquipos').textContent = r.equipos.total;
+      $('statSolicitudes').textContent = r.solicitudes.total;
+      $('statIncidencias').textContent = r.ventanilla.incidencias;
+      $('statIncidenciasCaja').classList.toggle('alerta', r.ventanilla.incidencias > 0);
+    } catch (error) {
+      // Silencioso: no debe romper el resto del panel
+    }
+  }
+
+  async function cargarReportes() {
+    try {
+      const [resumen, top, danos, ranking] = await Promise.all([
+        api('/reportes/resumen'),
+        api('/reportes/equipos?limite=10'),
+        api('/reportes/danos?limite=10'),
+        api('/reportes/usuarios?limite=10')
+      ]);
+
+      const r = resumen.resumen;
+      $('repUsuariosActivos').textContent = r.usuarios.activos;
+      $('repEquiposDisponibles').textContent = r.equipos.disponibles;
+      $('repEntregas').textContent = r.ventanilla.entregas;
+      $('repIncidencias').textContent = r.ventanilla.incidencias;
+      $('repIncidenciasCaja').classList.toggle('alerta', r.ventanilla.incidencias > 0);
+
+      $('statUsuarios').textContent = r.usuarios.total;
+      $('statEquipos').textContent = r.equipos.total;
+      $('statSolicitudes').textContent = r.solicitudes.total;
+      $('statIncidencias').textContent = r.ventanilla.incidencias;
+      $('statIncidenciasCaja').classList.toggle('alerta', r.ventanilla.incidencias > 0);
+
+      renderTopEquipos(top.equipos || []);
+      renderDanos(danos.danos || []);
+      renderRanking(ranking.usuarios || []);
+    } catch (error) {
+      mostrarMensaje(error.message, 'error');
+    }
+  }
+
+  function renderTopEquipos(equipos) {
+    const contenedor = $('tablaTopEquipos');
+    if (!equipos.length) {
+      contenedor.innerHTML = '<p class="vacio">Sin datos de préstamos todavía.</p>';
+      return;
+    }
+    contenedor.innerHTML =
+      '<table class="tabla-reporte"><thead><tr>' +
+        '<th>Equipo</th><th>Código</th><th>Categoría</th><th>Estado</th><th class="num">Préstamos</th>' +
+      '</tr></thead><tbody>' +
+      equipos.map((e) =>
+        '<tr>' +
+          '<td>' + esc(e.nombre) + '</td>' +
+          '<td>' + esc(e.codigo_inventario) + '</td>' +
+          '<td>' + esc(e.categoria || '—') + '</td>' +
+          '<td>' + chipEstadoEquipo(e.estado) + '</td>' +
+          '<td class="num">' + esc(e.total_prestamos) + '</td>' +
+        '</tr>'
+      ).join('') +
+      '</tbody></table>';
+  }
+
+  function renderDanos(danos) {
+    const contenedor = $('tablaDanos');
+    if (!danos.length) {
+      contenedor.innerHTML = '<p class="vacio">No hay devoluciones con incidencias registradas.</p>';
+      return;
+    }
+    contenedor.innerHTML =
+      '<table class="tabla-reporte"><thead><tr>' +
+        '<th>Solicitud</th><th>Solicitante</th><th>Estado</th><th>Daños</th><th>Equipos afectados</th><th>Fecha</th>' +
+      '</tr></thead><tbody>' +
+      danos.map((d) =>
+        '<tr>' +
+          '<td>#' + esc(d.solicitud_id) + '</td>' +
+          '<td>' + esc(d.solicitante) + '</td>' +
+          '<td>' + esc(d.estado_devolucion || '—') + '</td>' +
+          '<td>' + esc(d.danos_reportados || '—') + '</td>' +
+          '<td>' + esc(d.equipos_afectados || '—') + '</td>' +
+          '<td>' + formatearFecha(d.fecha_movimiento) + '</td>' +
+        '</tr>'
+      ).join('') +
+      '</tbody></table>';
+  }
+
+  function renderRanking(usuarios) {
+    const contenedor = $('tablaRankingUsuarios');
+    if (!usuarios.length) {
+      contenedor.innerHTML = '<p class="vacio">Sin actividad de préstamo registrada.</p>';
+      return;
+    }
+    contenedor.innerHTML =
+      '<table class="tabla-reporte"><thead><tr>' +
+        '<th>Usuario</th><th>Rol</th><th class="num">Solicitudes</th>' +
+        '<th class="num">Entregadas</th><th class="num">Con incidencia</th>' +
+      '</tr></thead><tbody>' +
+      usuarios.map((u) =>
+        '<tr>' +
+          '<td>' + esc(u.nombre) + '<br><small>' + esc(u.email) + '</small></td>' +
+          '<td>' + chipRol(u.rol) + '</td>' +
+          '<td class="num">' + esc(u.total_solicitudes) + '</td>' +
+          '<td class="num">' + esc(u.entregadas) + '</td>' +
+          '<td class="num">' + esc(u.con_incidencia) + '</td>' +
+        '</tr>'
+      ).join('') +
+      '</tbody></table>';
+  }
+
+  $('btnRecargarReportes').addEventListener('click', cargarReportes);
+
+  // ---------- Inicialización ----------
+  (async function init() {
+    await Promise.all([cargarResumen(), cargarUsuarios(), cargarCategorias()]);
+    await Promise.all([cargarEquipos(), cargarReportes()]);
+  })().catch((error) => mostrarMensaje(error.message, 'error'));
+})();
+</script>
+</body>
+</html>

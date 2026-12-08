@@ -116,6 +116,6 @@ Pruebas cubiertas: login por rol, categorías, catálogo, disponibilidad, filtro
 ## 6. Pendientes para completar el sistema
 
 - **Módulo Docente:** ✅ Completado — autorización/rechazo de solicitudes y solicitudes de cátedra (ver `MODULO_DOCENTE.md`).
-- **Módulo Encargado:** ventanilla con check-out/check-in, pruebas previas obligatorias y registro de daños (`movimientos_ventanilla`).
-- **Módulo Administrador:** CRUD de usuarios y de inventario (categorías/equipos).
+- **Módulo Encargado:** ✅ Completado — ventanilla con check-out/check-in, pruebas previas obligatorias y registro de daños (`movimientos_ventanilla`). Ver `MODULO_ENCARGADO.md`.
+- **Módulo Administrador:** ✅ Completado — CRUD de usuarios e inventario/categorías y reportes globales. Ver `MODULO_ADMIN.md`.
 - **Frontend React (FE-01/FE-02):** consumir estos mismos endpoints y retirar los botones de cuentas demo del login para producción.

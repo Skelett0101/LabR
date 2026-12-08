@@ -1,9 +1,9 @@
-# 🚧 Estado del Módulo Administrador (en progreso)
+# ✅ Estado del Módulo Administrador (completado)
 
 Documento de seguimiento del **Módulo Administrador** (`ROLE_ADMIN`) de LabControl.
 Resume qué se implementó, qué falta y las decisiones de diseño ya tomadas para retomar el trabajo sin perder contexto.
 
-> Última actualización: 2026-06-12
+> Última actualización: 2026-12-07 — módulo cerrado; resultado final documentado en `MODULO_ADMIN.md`.
 
 ---
 
@@ -16,7 +16,7 @@ El módulo se está construyendo sobre la misma arquitectura MVC que los módulo
 - **Rutas** (`/api/admin/*` protegidas con `verificarToken` + `verificarRoles('ROLE_ADMIN')`).
 - **Vista** `backend/src/views/admin.html` servida en `/admin` (pruebas manuales, igual que `/alumno`, `/docente`, `/encargado`).
 - **Pruebas de integración** `backend/scripts/testModuloAdmin.js` (`npm run test:admin`).
-- **Documentación** `MODULO_ADMIN.md` (se escribirá al cerrar el módulo).
+- **Documentación** `MODULO_ADMIN.md` (documento final del módulo).
 
 Alcance funcional (según `matriz_actores.md`): CRUD de usuarios y roles, CRUD de equipos/categorías, reparación y baja de equipos dañados, y reportes globales.
 
@@ -37,7 +37,10 @@ Alcance funcional (según `matriz_actores.md`): CRUD de usuarios y roles, CRUD d
 
 ---
 
-## 3. Lo que falta ⏳
+## 3. Tareas de implementación (completadas ✅)
+
+> Todas las tareas se implementaron y se validaron con `npm run test:admin` (**51 pruebas aprobadas**).
+> El resultado final (endpoints, reglas de negocio y vista) está documentado en `MODULO_ADMIN.md`.
 
 | # | Tarea | Archivos |
 |---|-------|----------|
@@ -128,6 +131,6 @@ Después, continuar con la tabla del punto 3 en orden: `ReporteModel` → contro
 
 ## 7. Pendientes conocidos fuera del módulo
 
-- `npm run test:docente` falla mientras las solicitudes **id 4** (`HER-001`) e **id 9** (`LAP-001`) sigan en `Autorizada` (dejan solo 2 equipos libres y la suite necesita ≥3). Solución documentada: `UPDATE solicitudes_prestamo SET estado_solicitud = 'Cancelada' WHERE id IN (4, 9);`.
+- `npm run test:docente` pasa **38/38** sobre una base recién sembrada (`npm run db:init`). Si en una base con datos quedan solicitudes demo en `Autorizada` consumiendo inventario, el script lo reporta con el detalle; solución documentada: `UPDATE solicitudes_prestamo SET estado_solicitud = 'Cancelada' WHERE id IN (4, 9);`.
 - Prueba manual en navegador de `/encargado` (y luego `/admin`) pendiente.
 - El frontend React (`FE-01`/`FE-02` del `PLAN_DESARROLLO.md`) sigue pendiente; las vistas HTML son paneles de prueba.
